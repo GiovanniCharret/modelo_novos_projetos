@@ -18,6 +18,10 @@ r - Rollback - falhou
 [x] - Escreva em CLAUDE: Não faça alterações em PROJECT_BULDING.md. As fases e controles de progresso deve ser feitos e registrados em PLAN.md. "> `PROJECT_BUILDING.md` não é alterado (checklist do humano). O controle do projeto do humano vive aqui."
 [x] - Construir pasta docs (antiga planning) E criar arquivo PLAN.md
 [x] - Escrever no CLAUDE.md que toda a documentação estará em `docs` directory e o key document is PLAN.md
+[ ] - Escrever no CLAUDE.md "leia antes de escrever qualquer coisa ao usuário, `docs/escrita_para_leitura_humana.md` (princípios gerais). 
+Antes da primeira resposta da sessão, conheça as três regras: **Sem abreviações técnicas.**; **Achados com rótulo e endereço.**; **O ritmo humano.**. 
+Antes de enviar: procure siglas soltas, códigos sem rótulo, números sem fonte e mais de três
+conclusões novas na mesma resposta."
 [n] - Criar uma pesquisa do plano equivalente ao texto abaixo:
     - "Realize uma pesquisa abrangente(...) e escreva documentos no diretório de planejamento em XXX_API.md"
     - "Pesquise API. Escreva a documentação com exemplos de código"
@@ -55,6 +59,7 @@ r - Rollback - falhou
 [n] - Usará streamlit ou tkinter
 [ ] - Conferir se todos os .gitignored não de de ambiente estão serão baixados e tem backup
 [ ] - Conferir se há dados de negócios (tipo e-mail de destinatário) em .env
+[ ] - criar um controle de versão para exposição para os usuários " "esquema": "1.0", "produto": { "nome": "Classificação de Beneficiários do Programa", "subtitulo": "Anexo V — Painel de Monitoramento", "orgao": "Programa Luz para Todos / MME / ENBPar", "producao": "https://monitoramentolpt.enbpar.gov.br" }"
  
 ### Python env
 1 - powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
