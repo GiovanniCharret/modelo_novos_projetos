@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revisão do CharretIA B3</title>
+<style>
+/* Layout: mapa de dependências no topo; temas com as tabelas de decisão; dados de negócio e bibliotecas no fim; barra fixa monta a resposta. */
+:root{
+  --chao:#eef1f4; --folha:#ffffff; --tinta:#1b2430; --tinta-2:#55606e; --fio:#d3d9e0;
+  --acento:#2a4d8f; --acento-suave:#e3eaf6;
+  --manter:#2f7a4f; --manter-f:#e2f1e8; --apagar:#b03a2e; --apagar-f:#f7e3e0; --alerta:#9a6a12; --alerta-f:#f6edd9;
+  --e-importa:#2a4d8f; --e-testa:#6b7a8c; --e-le:#b8740a; --e-espec:#6a4fb3; --e-cita:#b9c2cc; --e-roda:#2f7a4f;
+  --serif:"Source Serif 4",Georgia,serif; --sans:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --chao:#12161c; --folha:#1a2029; --tinta:#e4e8ee; --tinta-2:#9aa5b3; --fio:#2c3542; --acento:#8fb0ec; --acento-suave:#1f2b40;
+  --manter:#6fc493; --manter-f:#18301f; --apagar:#ec8a7f; --apagar-f:#3a1b17; --alerta:#e0b357; --alerta-f:#33280f;
+  --e-importa:#8fb0ec; --e-testa:#7f8b9a; --e-le:#e0a33f; --e-espec:#b3a6ec; --e-cita:#3a4554; --e-roda:#6fc493; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --chao:#12161c; --folha:#1a2029; --tinta:#e4e8ee; --tinta-2:#9aa5b3; --fio:#2c3542; --acento:#8fb0ec; --acento-suave:#1f2b40;
+  --manter:#6fc493; --manter-f:#18301f; --apagar:#ec8a7f; --apagar-f:#3a1b17; --alerta:#e0b357; --alerta-f:#33280f;
+  --e-importa:#8fb0ec; --e-testa:#7f8b9a; --e-le:#e0a33f; --e-espec:#b3a6ec; --e-cita:#3a4554; --e-roda:#6fc493; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--chao);color:var(--tinta);font:15px/1.55 var(--sans);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 240px}
+.pagina{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font:650 1.9rem/1.2 var(--serif);margin:0;text-wrap:balance}
+.bloco-titulo{display:flex;flex-direction:column;gap:6px;margin-top:22px}
+.bloco-titulo h2{font:650 1.5rem/1.25 var(--serif);margin:0;text-wrap:balance}
+.rotulo{font:500 .72rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--tinta-2)}
+.lede{color:var(--tinta-2);max-width:74ch;margin:0}
+.aviso{background:var(--acento-suave);border:1px solid var(--fio);border-radius:6px;padding:12px 14px;font-size:.92rem;max-width:84ch}
+.placar{display:flex;gap:20px;flex-wrap:wrap;font:.86rem var(--mono);color:var(--tinta-2);font-variant-numeric:tabular-nums}
+.placar strong{color:var(--tinta);font-weight:500}
+.placar .m strong{color:var(--manter)} .placar .x strong{color:var(--apagar)} .placar .q strong{color:var(--apagar)}
+.cartao{background:var(--folha);border:1px solid var(--fio);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+/* índice das partes */
+.indice ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.indice a{display:inline-block;padding:4px 0;color:var(--acento);font-weight:500;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.indice a:hover{text-decoration-thickness:2px}
+.indice a:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+.legenda-nav{font:.74rem var(--mono);color:var(--alerta);margin-left:6px}
+.bloco-titulo{scroll-margin-top:16px}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+.camadas{display:flex;flex-direction:column;gap:6px}
+.camada{border:1px solid var(--fio);border-radius:4px;padding:10px 12px;display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:6px 16px;background:var(--chao)}
+.camada:nth-child(2){margin-inline:min(3%,24px)} .camada:nth-child(3){margin-inline:min(6%,48px)} .camada:nth-child(4){margin-inline:min(9%,72px);background:var(--acento-suave)}
+.camada ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px 12px;font:.78rem var(--mono);word-break:break-all}
+.camada small{display:block;color:var(--tinta-2);font-size:.8rem}
+@media (max-width:620px){.camada{grid-template-columns:1fr}}
+#t-matriz td.fora{background:var(--apagar-f);color:var(--apagar)} #t-matriz td.dentro{background:var(--manter-f);color:var(--manter)}
+/* mapa */
+.filtros{display:flex;gap:14px;flex-wrap:wrap;font-size:.84rem;align-items:center}
+.filtros label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.amostra{display:inline-block;width:22px;height:0;border-top:2px solid}
+.caixa-mapa{overflow:auto;max-height:620px;border:1px solid var(--fio);border-radius:4px;background:var(--chao)}
+svg text{font-family:var(--mono)}
+.no rect{fill:var(--folha);stroke:var(--fio);stroke-width:1}
+.no text{font-size:10.5px;fill:var(--tinta)}
+.no{cursor:pointer}
+.no.manter rect{fill:var(--manter-f);stroke:var(--manter)}
+.no.apagar rect{fill:var(--apagar-f);stroke:var(--apagar)}
+.no.apagar text{fill:var(--apagar)}
+.no.foco rect{stroke:var(--acento);stroke-width:2}
+.cab-col{font-size:10.5px;fill:var(--tinta);font-weight:500}
+.cab-num{font-size:15px;fill:var(--acento);font-weight:500}
+.cab-qtd{font-size:9.5px;fill:var(--tinta-2)}
+.faixa{fill:var(--folha);stroke:var(--fio);stroke-width:1}
+.faixa.par{fill:var(--acento-suave);opacity:.55}
+.col{cursor:pointer}
+.col.foco .faixa{stroke:var(--acento);stroke-width:2;opacity:1}
+svg.focado .col .faixa{opacity:.35} svg.focado .col.foco .faixa{opacity:1}
+/* painel de temas */
+.resumo-temas{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px}
+.rt{font:inherit;color:var(--tinta);text-align:left;cursor:pointer;background:var(--folha);border:1px solid var(--fio);border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.rt:hover{border-color:var(--tinta-2)}
+.rt:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+.rt-topo{display:flex;gap:8px;align-items:baseline}
+.rt-num{font:500 1rem var(--mono);color:var(--acento)}
+.rt-nome{font:600 .9rem/1.3 var(--sans);text-wrap:balance}
+.rt-dados{font:.74rem var(--mono);color:var(--tinta-2);font-variant-numeric:tabular-nums}
+.rt-barra{height:6px;display:flex;border-radius:3px;overflow:hidden;background:var(--fio)}
+.rt-barra span{display:block;height:100%}
+.rt-barra .m{background:var(--manter)} .rt-barra .x{background:var(--apagar)}
+.rt-quebra{font:.74rem var(--mono);color:var(--apagar)}
+.ar{fill:none;stroke-width:1.1;opacity:.75}
+.ar.importa{stroke:var(--e-importa)} .ar.roda{stroke:var(--e-roda);stroke-width:2} .ar.testa{stroke:var(--e-testa);stroke-dasharray:3 2} .ar.le{stroke:var(--e-le);stroke-width:2}
+.ar.especifica,.ar.copia{stroke:var(--e-espec);stroke-dasharray:6 3} .ar.cita{stroke:var(--e-cita);opacity:.6}
+.ar.quebra{stroke:var(--apagar)!important;stroke-width:2.4;opacity:1;stroke-dasharray:none}
+svg.focado .ar{opacity:.06} svg.focado .ar.liga{opacity:1;stroke-width:1.8}
+svg.focado .no{opacity:.3} svg.focado .no.liga,svg.focado .no.foco{opacity:1}
+.ar.oculta{display:none} svg.focado .ar.oculta.liga{display:inline}
+.info{font-size:.88rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 18px}
+.info h3{font:650 1rem var(--serif);margin:0;grid-column:1/-1}
+.info ul{margin:2px 0 0;padding-left:16px;font:.76rem/1.6 var(--mono);color:var(--tinta-2);word-break:break-all}
+.conflitos ul{margin:4px 0 0;padding-left:18px;font-size:.86rem}
+.conflitos li code{font:.78rem var(--mono)}
+.ok{color:var(--manter)} .ruim{color:var(--apagar)}
+/* temas */
+.tema{background:var(--folha);border:1px solid var(--fio);border-radius:6px;min-width:0}
+.tema>summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between}
+.tema>summary::-webkit-details-marker{display:none}
+.tema>summary h3{font:650 1.2rem/1.3 var(--serif);margin:0;text-wrap:balance}
+.tema>summary h3::before{content:"▸";display:inline-block;width:1.1em;color:var(--tinta-2);font-family:var(--sans)}
+.tema[open]>summary h3::before{content:"▾"}
+.num{font:500 .78rem var(--mono);color:var(--tinta-2);margin-right:6px}
+.progresso{font:.8rem var(--mono);color:var(--tinta-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.progresso .m{color:var(--manter)} .progresso .x{color:var(--apagar)}
+.corpo{padding:0 16px 16px;display:flex;flex-direction:column;gap:10px}
+.corpo p,.cartao p{margin:0;max-width:80ch}
+.atencao{font-size:.9rem;padding:8px 10px;border-radius:4px;background:var(--alerta-f)}
+.atencao b{color:var(--alerta)}
+.acoes{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.acoes .rotulo{margin-right:4px}
+.btn{font:500 .8rem var(--sans);cursor:pointer;border:1px solid var(--fio);background:transparent;color:var(--tinta);border-radius:4px;padding:5px 9px;white-space:nowrap}
+.btn:hover{border-color:var(--tinta-2)}
+.btn[aria-pressed="true"][data-lv]{background:var(--acento-suave);border-color:var(--acento);color:var(--acento)}
+.btn[aria-pressed="true"][data-v="manter"]{background:var(--manter-f);border-color:var(--manter);color:var(--manter)}
+.btn[aria-pressed="true"][data-v="apagar"]{background:var(--apagar-f);border-color:var(--apagar);color:var(--apagar)}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible,.no:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+.caixa-tabela{overflow-x:auto;border:1px solid var(--fio);border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:.85rem}
+.t-arquivos{min-width:900px}
+th,td{text-align:left;vertical-align:top;padding:7px 9px;border-bottom:1px solid var(--fio)}
+tr:last-child td{border-bottom:0}
+th{font:500 .68rem var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--tinta-2);background:var(--chao);white-space:nowrap}
+td.arq{font:.78rem var(--mono);word-break:break-all;width:22%}
+td.n{font:.76rem var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--tinta-2);text-align:right}
+td.imp{font:.74rem var(--mono);color:var(--tinta-2);width:15%}
+tr[data-estado="manter"] td:first-child{box-shadow:inset 4px 0 var(--manter)}
+tr[data-estado="apagar"] td:first-child{box-shadow:inset 4px 0 var(--apagar)}
+tr[data-estado="apagar"] td.arq{text-decoration:line-through;text-decoration-color:var(--apagar)}
+tr.contra td{background:var(--alerta-f)}
+tr.realce td{outline:2px solid var(--acento);outline-offset:-2px}
+.sug{font:500 .7rem/1 var(--mono);letter-spacing:.05em;text-transform:uppercase;padding:4px 6px;border-radius:4px;white-space:nowrap}
+.sug.manter{background:var(--manter-f);color:var(--manter)} .sug.apagar{background:var(--apagar-f);color:var(--apagar)} .sug.alerta{background:var(--alerta-f);color:var(--alerta)}
+td.dec{white-space:nowrap}
+td input{width:100%;min-width:130px;font:.8rem var(--sans);color:var(--tinta);background:var(--chao);border:1px solid var(--fio);border-radius:4px;padding:4px 7px}
+textarea{width:100%;font:.9rem var(--sans);color:var(--tinta);background:var(--chao);border:1px solid var(--fio);border-radius:4px;padding:7px 9px;min-height:40px;resize:vertical}
+.t-larga{min-width:760px}
+td code{font:.78rem var(--mono)}
+.mono{font:.78rem var(--mono)}
+details.dentro summary{cursor:pointer;color:var(--acento);font-size:.84rem}
+details.dentro ul{margin:4px 0 0;padding-left:16px;font:.74rem/1.6 var(--mono);color:var(--tinta-2)}
+.resposta-box{border-left:3px solid var(--acento);padding:4px 0 4px 14px;display:flex;flex-direction:column;gap:8px}
+.resposta-box ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;max-width:82ch}
+.resposta-box code{font:.82rem var(--mono);background:var(--chao);padding:1px 5px;border-radius:3px}
+/* barra */
+.barra{position:fixed;left:0;right:0;bottom:0;background:var(--folha);border-top:1px solid var(--fio);padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:5}
+.barra-dentro{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.barra-linha{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.barra pre{margin:0;max-height:120px;overflow:auto;font:.76rem/1.5 var(--mono);background:var(--chao);border:1px solid var(--fio);border-radius:4px;padding:8px 10px;white-space:pre-wrap;color:var(--tinta)}
+.copiar{background:var(--acento);color:var(--folha);border-color:var(--acento)}
+.copiar:hover{border-color:var(--acento)}
+.estado-copia{font:.8rem var(--mono);color:var(--tinta-2)}
+</style>
+</head>
+<body>
+
+<div class="pagina">
+  <header style="display:flex;flex-direction:column;gap:10px">
+    <span class="rotulo">teste da skill · charretia_previsor_movimentos_b3 · commit 53da354 · 29/11/2026</span>
+    <h1>O que há para limpar no CharretIA B3</h1>
+    <p class="lede">O repositório tem 44 arquivos e está enxuto: só um não é lido por nenhum código. O que há para limpar está dentro dos arquivos. São 15 pontos, na parte 3, e dois deles aparecem para quem visita o site.</p>
+    <div class="aviso"><b>Como ler.</b> Imports, leituras, regras de estilo sem uso e a comparação com o laboratório foram extraídos do código em 29/11/2026. As sugestões são minhas. <b>Apagar</b> tira do repositório; o histórico do git guarda. Nada foi alterado.</div>
+    <nav class="indice" aria-label="Partes da página"><ul>
+      <li><a href="#parte-1">Parte 1 - O mapa: quem depende de quem</a></li>
+      <li><a href="#parte-2">Parte 2 - A decisão, tema por tema</a></li>
+      <li><a href="#parte-3">Parte 3 - A limpeza dentro dos arquivos</a></li>
+      <li><a href="#parte-4">Parte 4 - Dados de negócio guardados nos arquivos</a></li>
+      <li><a href="#parte-5">Parte 5 - As bibliotecas, arquivo por arquivo</a></li>
+      <li><a href="#parte-6">Parte 6 - O Clean Architecture (arquitetura limpa)</a></li>
+    </ul></nav>
+    <div class="placar" id="placar"></div>
+  </header>
+
+  <!-- ===================== PAINEL DOS TEMAS ===================== -->
+  <div class="bloco-titulo"><span class="rotulo">visão geral</span><h2>Os 7 temas</h2>
+    <p class="lede">Cada cartão mostra quantos arquivos o tema tem, o peso em KB, a minha sugestão e quanto você já decidiu: <span class="ok">verde</span> é manter, <span class="ruim">vermelho</span> é apagar, cinza é sem decisão. Clique para abrir o tema.</p></div>
+  <div class="resumo-temas" id="resumo-temas"></div>
+
+  <!-- ===================== 1. MAPA ===================== -->
+  <div class="bloco-titulo" id="parte-1"><span class="rotulo">parte 1</span><h2>O mapa: quem depende de quem</h2>
+    <p class="lede">Cada coluna é um tema e cada retângulo é um arquivo. Passe o mouse para ver as ligações de um arquivo, ou clique para fixá-lo e abrir a ficha. Clique no fundo de uma coluna para ver como aquele tema se liga aos outros. Uma linha <span class="ruim">vermelha e grossa</span> é uma quebra: você marcou para apagar um arquivo de que outro, mantido, depende.</p></div>
+  <div class="cartao">
+    <div class="filtros" id="filtros"></div>
+    <div class="caixa-mapa"><svg id="mapa" role="img" aria-label="Grafo de dependências dos 44 arquivos"></svg></div>
+    <div class="info" id="info"><p class="legenda" style="margin:0;color:var(--tinta-2)">Clique num arquivo para ver a ficha dele.</p></div>
+  </div>
+  <div class="cartao conflitos" id="conflitos"></div>
+
+  <!-- ===================== 2. TEMAS ===================== -->
+  <div class="bloco-titulo" id="parte-2"><span class="rotulo">parte 2</span><h2>A decisão, tema por tema</h2></div>
+  <div id="temas" style="display:flex;flex-direction:column;gap:12px"></div>
+
+  <!-- ===================== 3. LIMPEZA POR DENTRO ===================== -->
+  <div class="bloco-titulo" id="parte-3"><span class="rotulo">parte 3</span><h2>A limpeza dentro dos arquivos</h2>
+    <p class="lede">O arquivo fica, mas algo dentro dele envelheceu: texto que já não é verdade, código que ninguém chama, estilo de uma tabela retirada. <b>Fazer</b> quer dizer que eu corrijo o ponto; <b>Deixar</b>, que fica como está. Os dois primeiros aparecem para quem visita o site.</p></div>
+  <div class="cartao">
+    <div class="acoes"><button class="btn" data-limpa="sugestao">Aceitar minhas sugestões</button><button class="btn" data-limpa="limpar">Limpar marcações</button><span class="progresso" id="prog-limpeza"></span></div>
+    <div class="caixa-tabela"><table class="t-arquivos" id="t-limpeza"></table></div></div>
+
+  <!-- ===================== 4. DADOS DE NEGÓCIO ===================== -->
+  <div class="bloco-titulo" id="parte-4"><span class="rotulo">parte 4</span><h2>Dados de negócio guardados nos arquivos</h2>
+    <p class="lede">Dado de negócio, aqui, é informação sobre o mercado ou uma decisão de pesquisa que mora num arquivo e não é código: listas de papéis, setores, parâmetros travados antes de um teste, números de resultado. Aqui há muitos: as telas aplicam o que o laboratório mediu.</p></div>
+  <div class="cartao"><div class="caixa-tabela"><table class="t-larga" id="t-dados"></table></div></div>
+
+  <!-- ===================== 5. BIBLIOTECAS ===================== -->
+  <div class="bloco-titulo" id="parte-5"><span class="rotulo">parte 5</span><h2>As bibliotecas, arquivo por arquivo</h2>
+    <p class="lede">As bibliotecas de fora da linguagem que o código importa. A coluna da direita muda com as suas decisões: quando todos os arquivos que importam uma biblioteca forem marcados para apagar, ela fica sem uso.</p></div>
+  <div class="cartao"><div class="caixa-tabela"><table class="t-larga" id="t-libs"></table></div>
+    <p>As cinco primeiras têm a versão travada, igual no <span class="mono">requirements.txt</span> e no <span class="mono">pyproject.toml</span>. O GitHub Actions instala o pytest sem versão, então um pytest novo pode mudar o resultado dos testes sem nenhum commit aqui. Nenhuma biblioteca está sobrando.</p>
+    <p><b>Se apagarmos um roteiro, perdemos o histórico?</b> O código fica no git. A página de cada dia, não: a pasta <span class="mono">saida/</span> é refeita a cada execução e a publicação substitui a anterior. Para rever os destaques de um pregão passado, seria preciso rodar a tela com os preços daquele dia.</p>
+  </div>
+
+  <!-- ===================== 6. CLEAN ARCHITECTURE ===================== -->
+  <div class="bloco-titulo" id="parte-6"><span class="rotulo">parte 6</span><h2>O Clean Architecture (arquitetura limpa)</h2>
+    <p class="lede">A regra é uma só: o código de fora pode conhecer o de dentro, e o de dentro não conhece o de fora. Separei os módulos em quatro camadas, de fora para dentro. Os testes ficam de fora da conta.</p></div>
+  <div class="cartao"><div class="camadas" id="camadas"></div>
+    <p><b>Quem importa ou roda quem, entre camadas.</b> Em cada linha, quantas ligações saem daquela camada para a da coluna.</p>
+    <div class="caixa-tabela"><table id="t-matriz" style="min-width:560px"></table></div>
+    <p id="veredito-camadas"></p></div>
+  <div class="cartao"><span class="rotulo">o que pesa contra</span><div class="caixa-tabela"><table class="t-larga"><thead><tr><th>ponto</th><th>onde</th><th>consequência</th><th>o passo menor</th></tr></thead><tbody>
+  <tr><td><b>Não há camada do meio</b></td><td><code>gerar_extremos.py</code>, 725 linhas</td><td>A conta (amplitude, queda larga, tabela do dia), o desenho do HTML, o download e a gravação moram no mesmo arquivo.</td><td>Tirar as contas puras para um <code>faixa_do_dia.py</code>. O gerador fica com baixar, desenhar e gravar.</td></tr>
+  <tr><td><b>Uma tela depende de outra</b></td><td><code>gerar_setores.py</code> importa sete funções de <code>gerar_extremos.py</code>, duas delas internas (<code>_medida_das_janelas</code> e <code>_secao_html</code>)</td><td>Mexer na v3 pode mudar a v4. A v3.1 precisou de parâmetros com valor padrão para deixar a v4 igual.</td><td>O arquivo novo do ponto acima, mais o <code>_secao_html</code> levado para um módulo de desenho comum.</td></tr>
+  <tr><td><b>Um módulo, quatro papéis</b></td><td><code>planilha_estudo.py</code></td><td>Baixa preços, calcula, grava a planilha e escreve o link da página.</td><td>Mover o link para o código que desenha a tabela.</td></tr>
+  <tr><td><b>Texto de tela nos parâmetros</b></td><td><code>nucleo/config.py</code>: <code>SETORES_ROTULOS</code> e <code>SETORES_NOTAS</code></td><td>Os números +8,5 e +9,7 pontos estão escritos à mão numa pasta que se declara cópia do laboratório.</td><td>Levar os dois para o <code>gerar_setores.py</code>.</td></tr>
+  <tr><td><b>Acordo por arquivo e por ordem</b></td><td><code>saida/estado.json</code></td><td>A v3 grava e as outras leem. Fora de ordem, o contador sai do dia anterior, sem erro.</td><td>Conferir no <code>publicar.yml</code> se a data do estado é a das páginas.</td></tr>
+  </tbody></table></div>
+  <p><b>Recomendo só os dois primeiros pontos</b>, que são o mesmo trabalho. Os outros três incomodam pouco num projeto deste tamanho. E nenhum é urgente durante a fase de observação.</p></div>
+</div>
+
+<div class="barra">
+  <div class="barra-dentro">
+    <div class="barra-linha">
+      <span class="rotulo">resposta para colar no chat</span>
+      <span style="display:flex;gap:10px;align-items:center"><span class="estado-copia" id="estado-copia"></span><button class="btn copiar" id="copiar">Copiar resposta</button></span>
+    </div>
+    <pre id="saida" tabindex="0"></pre>
+  </div>
+</div>
+
+<script>
+const DADOS = {"temas": [{"id": "telas", "t": "Os geradores das telas", "r": "Um gerador por página e três módulos de apoio. O GitHub Actions roda os quatro geradores.", "a": "", "f": [{"c": "gerar_extremos.py", "dt": "26/11", "kb": 40.5, "d": "A faixa extrema (v3 e v3.1). 725 linhas, o maior módulo.", "s": "manter", "i": "publicar.yml, gerar_setores", "l": ["numpy", "pandas", "tqdm"]}, {"c": "gerar_metodo.py", "dt": "04/11", "kb": 8.3, "d": "A página de método, montada do versoes.py, sem rede.", "s": "manter", "i": "publicar.yml", "l": []}, {"c": "gerar_setores.py", "dt": "04/11", "kb": 13.0, "d": "Bancos e elétricas (v4); reaproveita sete funções da v3.", "s": "manter", "i": "publicar.yml", "l": ["numpy", "pandas", "tqdm"]}, {"c": "gerar_tela.py", "dt": "25/11", "kb": 18.2, "d": "A triagem (v1): baixa só o BOVA11 e monta o index.html.", "s": "manter", "i": "publicar.yml", "l": ["numpy", "openpyxl", "pandas"]}, {"c": "planilha_estudo.py", "dt": "04/11", "kb": 13.8, "d": "As planilhas de estudo dos papéis em destaque.", "s": "manter", "i": "gerar_extremos, gerar_setores", "l": ["numpy", "openpyxl", "pandas"]}, {"c": "publicacao.py", "dt": "04/11", "kb": 7.6, "d": "A barra de abas, a cópia dos estilos e o estado do dia.", "s": "manter", "i": "gerar_extremos, gerar_metodo, gerar_setores, gerar_tela", "l": []}, {"c": "versoes.py", "dt": "26/11", "kb": 25.8, "d": "O registro das versões, inclusive a v2 descontinuada.", "s": "manter", "i": "gerar_metodo", "l": []}]}, {"id": "nucleo", "t": "O núcleo copiado do laboratório", "r": "Comparei com o laboratório em 29/11/2026: os quatro módulos copiados e as cinco funções de faixas.py estão iguais. Não há deriva.", "a": "Não se edita aqui. O config.py é a exceção: foi escrito para este projeto.", "f": [{"c": "nucleo/__init__.py", "dt": "07/09", "kb": 1.1, "d": "Explica a cópia e a deriva.", "s": "manter", "i": "gerar_extremos, gerar_metodo, gerar_setores, gerar_tela, planilha_estudo", "l": []}, {"c": "nucleo/config.py", "dt": "23/11", "kb": 7.6, "d": "Os parâmetros das telas. Escrito à mão, não é cópia.", "s": "manter", "i": "gerar_extremos, gerar_metodo, gerar_setores, gerar_tela, planilha_estudo", "l": []}, {"c": "nucleo/data.py", "dt": "23/08", "kb": 2.8, "d": "O único ponto que baixa preços. Igual ao do laboratório.", "s": "manter", "i": "gerar_extremos, gerar_setores, gerar_tela, planilha_estudo", "l": ["pandas", "yfinance"]}, {"c": "nucleo/faixas.py", "dt": "07/09", "kb": 7.9, "d": "Cinco funções do extremos.py. Código igual ao do laboratório.", "s": "manter", "i": "gerar_extremos, gerar_tela, planilha_estudo", "l": ["numpy", "pandas"]}, {"c": "nucleo/features_mma.py", "dt": "07/09", "kb": 8.0, "d": "As colunas da média móvel. Igual ao do laboratório.", "s": "manter", "i": "gerar_extremos, gerar_tela, planilha_estudo", "l": ["pandas"]}, {"c": "nucleo/qualidade_dados.py", "dt": "07/09", "kb": 11.8, "d": "A peneira de qualidade. Igual ao do laboratório.", "s": "manter", "i": "gerar_extremos, gerar_setores, gerar_tela, planilha_estudo", "l": ["numpy", "pandas"]}, {"c": "nucleo/target.py", "dt": "07/09", "kb": 2.1, "d": "Os retornos futuros. Igual ao do laboratório.", "s": "manter", "i": "gerar_tela", "l": ["pandas"]}]}, {"id": "estudo", "t": "O que vem medido do laboratório", "r": "Os csv da v3, da v3.1 e da v4, mais a lista de papéis.", "a": "Os cortes da v3 foram exportados em 19/10 e os da v4 em 04/11/2026. A regra é refazer periodicamente, sem intervalo definido.", "f": [{"c": "estudo/PROVENIENCIA_AMPLITUDE.md", "dt": "26/11", "kb": 2.4, "d": "De onde vieram os dois csv da amplitude.", "s": "manter", "i": "", "l": []}, {"c": "estudo/PROVENIENCIA_FAIXA_EXTREMA.md", "dt": "26/10", "kb": 1.7, "d": "De onde vieram os três csv da v3.", "s": "manter", "i": "", "l": []}, {"c": "estudo/PROVENIENCIA_SETORES.md", "dt": "04/11", "kb": 1.5, "d": "De onde vieram os dois csv da v4.", "s": "manter", "i": "", "l": []}, {"c": "estudo/amplitude_excessos.csv", "dt": "26/11", "kb": 0.2, "d": "O deslocamento de queda larga e isolada (v3.1).", "s": "manter", "i": "", "l": []}, {"c": "estudo/amplitude_limiares.csv", "dt": "26/11", "kb": 0.5, "d": "O limiar de muitos papéis, por média e percentil (v3.1).", "s": "manter", "i": "", "l": []}, {"c": "estudo/faixa_extrema_cortes.csv", "dt": "26/10", "kb": 67.8, "d": "Os cortes da v3: 98 papéis, 1.764 linhas.", "s": "manter", "i": "", "l": []}, {"c": "estudo/faixa_extrema_medidas.csv", "dt": "26/10", "kb": 33.5, "d": "A frequência agregada da v3; quase tudo é sobrescrito pela medida por janela.", "s": "manter", "i": "", "l": []}, {"c": "estudo/faixa_extrema_por_janela.csv", "dt": "26/10", "kb": 237.2, "d": "A frequência da v3 janela a janela. O maior arquivo do repositório.", "s": "manter", "i": "", "l": []}, {"c": "estudo/setores_cortes.csv", "dt": "04/11", "kb": 9.6, "d": "Os cortes da v4: 18 papéis.", "s": "manter", "i": "", "l": []}, {"c": "estudo/setores_por_janela.csv", "dt": "04/11", "kb": 17.0, "d": "A frequência da v4 janela a janela.", "s": "manter", "i": "", "l": []}, {"c": "lista_tickers_liquidos.xlsx", "dt": "12/10", "kb": 9.8, "d": "Os 100 papéis líquidos. Nenhum código lê desde o commit 57af3f9 (23/11): a v3 tira os papéis do faixa_extrema_cortes.csv.", "s": "apagar", "i": "", "l": []}]}, {"id": "aparencia", "t": "Moldes e estilos", "r": "Os quatro moldes de página e os dois estilos.", "a": "", "f": [{"c": "estilo.css", "dt": "25/11", "kb": 15.1, "d": "O sistema visual; sobraram regras da tabela retirada.", "s": "manter", "i": "", "l": []}, {"c": "estilo_componentes.css", "dt": "26/11", "kb": 11.3, "d": "A barra de abas e os componentes.", "s": "manter", "i": "", "l": []}, {"c": "template.html", "dt": "25/11", "kb": 10.1, "d": "O molde da triagem.", "s": "manter", "i": "", "l": []}, {"c": "template_extremos.html", "dt": "26/11", "kb": 6.4, "d": "O molde da faixa extrema.", "s": "manter", "i": "", "l": []}, {"c": "template_metodo.html", "dt": "04/11", "kb": 2.5, "d": "O molde do método.", "s": "manter", "i": "", "l": []}, {"c": "template_setores.html", "dt": "04/11", "kb": 5.1, "d": "O molde de bancos e elétricas.", "s": "manter", "i": "", "l": []}]}, {"id": "testes", "t": "Os testes", "r": "105 testes; todos passaram em 29/11/2026, em 12 segundos.", "a": "", "f": [{"c": "tests/test_gerar_extremos.py", "dt": "26/11", "kb": 19.0, "d": "Testes de gerar_extremos.py.", "s": "manter", "i": "", "l": ["numpy", "pandas", "pytest"]}, {"c": "tests/test_gerar_metodo.py", "dt": "07/09", "kb": 3.4, "d": "Testes de gerar_metodo.py.", "s": "manter", "i": "", "l": ["pytest"]}, {"c": "tests/test_gerar_setores.py", "dt": "04/11", "kb": 4.4, "d": "Testes de gerar_setores.py.", "s": "manter", "i": "", "l": ["numpy", "pandas"]}, {"c": "tests/test_gerar_tela.py", "dt": "25/11", "kb": 7.0, "d": "Testes de gerar_tela.py.", "s": "manter", "i": "", "l": ["numpy", "pandas", "pytest"]}, {"c": "tests/test_planilha_estudo.py", "dt": "26/11", "kb": 7.2, "d": "Testes de planilha_estudo.py.", "s": "manter", "i": "", "l": ["numpy", "openpyxl", "pandas", "pytest"]}, {"c": "tests/test_publicacao.py", "dt": "04/11", "kb": 4.5, "d": "Testes de publicacao.py.", "s": "manter", "i": "", "l": ["pytest"]}, {"c": "tests/test_site.py", "dt": "26/11", "kb": 6.3, "d": "O que nenhum gerador garante sozinho: páginas que se alcançam, mesmo contador, estilos ligados.", "s": "manter", "i": "", "l": ["pandas", "pytest"]}]}, {"id": "guias", "t": "Os documentos-guia", "r": "", "a": "", "f": [{"c": "CLAUDE.md", "dt": "26/11", "kb": 16.3, "d": "Instruções do projeto para o Claude.", "s": "manter", "i": "", "l": []}, {"c": "README.md", "dt": "26/11", "kb": 19.1, "d": "O que é, proveniência, como conferir e publicar.", "s": "manter", "i": "", "l": []}]}, {"id": "ambiente", "t": "Publicação e ambiente", "r": "", "a": "", "f": [{"c": ".github/workflows/publicar.yml", "dt": "23/11", "kb": 4.7, "d": "Testa, gera as páginas na ordem e publica.", "s": "manter", "i": "", "l": []}, {"c": ".gitignore", "dt": "07/09", "kb": 0.4, "d": "O que o git ignora.", "s": "manter", "i": "", "l": []}, {"c": "pyproject.toml", "dt": "23/08", "kb": 0.6, "d": "Configura o pytest e repete as cinco versões.", "s": "manter", "i": "", "l": []}, {"c": "requirements.txt", "dt": "23/08", "kb": 0.4, "d": "As cinco dependências; é o que o GitHub Actions instala.", "s": "manter", "i": "", "l": []}]}], "arestas": [[".github/workflows/publicar.yml", "estilo.css", "cita"], [".github/workflows/publicar.yml", "estilo_componentes.css", "cita"], [".github/workflows/publicar.yml", "gerar_extremos.py", "roda"], [".github/workflows/publicar.yml", "gerar_metodo.py", "roda"], [".github/workflows/publicar.yml", "gerar_setores.py", "roda"], [".github/workflows/publicar.yml", "gerar_tela.py", "roda"], [".github/workflows/publicar.yml", "requirements.txt", "le"], [".github/workflows/publicar.yml", "versoes.py", "cita"], ["CLAUDE.md", ".github/workflows/publicar.yml", "cita"], ["CLAUDE.md", "estilo.css", "cita"], ["CLAUDE.md", "estilo_componentes.css", "cita"], ["CLAUDE.md", "estudo/PROVENIENCIA_AMPLITUDE.md", "cita"], ["CLAUDE.md", "estudo/PROVENIENCIA_FAIXA_EXTREMA.md", "cita"], ["CLAUDE.md", "estudo/amplitude_excessos.csv", "cita"], ["CLAUDE.md", "estudo/amplitude_limiares.csv", "cita"], ["CLAUDE.md", "estudo/faixa_extrema_cortes.csv", "cita"], ["CLAUDE.md", "estudo/faixa_extrema_medidas.csv", "cita"], ["CLAUDE.md", "estudo/faixa_extrema_por_janela.csv", "cita"], ["CLAUDE.md", "estudo/setores_cortes.csv", "cita"], ["CLAUDE.md", "gerar_extremos.py", "cita"], ["CLAUDE.md", "gerar_metodo.py", "cita"], ["CLAUDE.md", "gerar_setores.py", "cita"], ["CLAUDE.md", "gerar_tela.py", "cita"], ["CLAUDE.md", "nucleo/config.py", "cita"], ["CLAUDE.md", "nucleo/faixas.py", "cita"], ["CLAUDE.md", "nucleo/features_mma.py", "cita"], ["CLAUDE.md", "nucleo/qualidade_dados.py", "cita"], ["CLAUDE.md", "planilha_estudo.py", "cita"], ["CLAUDE.md", "publicacao.py", "cita"], ["CLAUDE.md", "requirements.txt", "cita"], ["CLAUDE.md", "template.html", "cita"], ["CLAUDE.md", "tests/test_gerar_setores.py", "cita"], ["CLAUDE.md", "tests/test_site.py", "cita"], ["CLAUDE.md", "versoes.py", "cita"], ["README.md", ".github/workflows/publicar.yml", "cita"], ["README.md", "estilo.css", "cita"], ["README.md", "estilo_componentes.css", "cita"], ["README.md", "estudo/PROVENIENCIA_AMPLITUDE.md", "cita"], ["README.md", "estudo/PROVENIENCIA_FAIXA_EXTREMA.md", "cita"], ["README.md", "estudo/PROVENIENCIA_SETORES.md", "cita"], ["README.md", "estudo/amplitude_excessos.csv", "cita"], ["README.md", "estudo/amplitude_limiares.csv", "cita"], ["README.md", "estudo/faixa_extrema_cortes.csv", "cita"], ["README.md", "estudo/faixa_extrema_medidas.csv", "cita"], ["README.md", "estudo/faixa_extrema_por_janela.csv", "cita"], ["README.md", "estudo/setores_cortes.csv", "cita"], ["README.md", "estudo/setores_por_janela.csv", "cita"], ["README.md", "gerar_extremos.py", "cita"], ["README.md", "gerar_metodo.py", "cita"], ["README.md", "gerar_setores.py", "cita"], ["README.md", "gerar_tela.py", "cita"], ["README.md", "lista_tickers_liquidos.xlsx", "cita"], ["README.md", "nucleo/faixas.py", "cita"], ["README.md", "nucleo/features_mma.py", "cita"], ["README.md", "nucleo/qualidade_dados.py", "cita"], ["README.md", "planilha_estudo.py", "cita"], ["README.md", "publicacao.py", "cita"], ["README.md", "requirements.txt", "cita"], ["README.md", "versoes.py", "cita"], ["estilo.css", "template.html", "cita"], ["estilo_componentes.css", "estilo.css", "cita"], ["estilo_componentes.css", "template.html", "cita"], ["estudo/PROVENIENCIA_AMPLITUDE.md", "estudo/amplitude_excessos.csv", "cita"], ["estudo/PROVENIENCIA_AMPLITUDE.md", "estudo/amplitude_limiares.csv", "cita"], ["estudo/PROVENIENCIA_AMPLITUDE.md", "estudo/faixa_extrema_cortes.csv", "cita"], ["estudo/PROVENIENCIA_FAIXA_EXTREMA.md", "estudo/faixa_extrema_cortes.csv", "cita"], ["estudo/PROVENIENCIA_FAIXA_EXTREMA.md", "estudo/faixa_extrema_medidas.csv", "cita"], ["estudo/PROVENIENCIA_FAIXA_EXTREMA.md", "estudo/faixa_extrema_por_janela.csv", "cita"], ["estudo/PROVENIENCIA_SETORES.md", "estudo/setores_cortes.csv", "cita"], ["estudo/PROVENIENCIA_SETORES.md", "estudo/setores_por_janela.csv", "cita"], ["gerar_extremos.py", "estudo/PROVENIENCIA_AMPLITUDE.md", "cita"], ["gerar_extremos.py", "estudo/PROVENIENCIA_FAIXA_EXTREMA.md", "cita"], ["gerar_extremos.py", "estudo/amplitude_excessos.csv", "le"], ["gerar_extremos.py", "estudo/amplitude_limiares.csv", "le"], ["gerar_extremos.py", "estudo/faixa_extrema_cortes.csv", "le"], ["gerar_extremos.py", "estudo/faixa_extrema_medidas.csv", "le"], ["gerar_extremos.py", "estudo/faixa_extrema_por_janela.csv", "le"], ["gerar_extremos.py", "nucleo/__init__.py", "importa"], ["gerar_extremos.py", "nucleo/config.py", "importa"], ["gerar_extremos.py", "nucleo/data.py", "importa"], ["gerar_extremos.py", "nucleo/faixas.py", "importa"], ["gerar_extremos.py", "nucleo/features_mma.py", "importa"], ["gerar_extremos.py", "nucleo/qualidade_dados.py", "importa"], ["gerar_extremos.py", "planilha_estudo.py", "importa"], ["gerar_extremos.py", "publicacao.py", "importa"], ["gerar_extremos.py", "template_extremos.html", "le"], ["gerar_metodo.py", "nucleo/__init__.py", "importa"], ["gerar_metodo.py", "nucleo/config.py", "importa"], ["gerar_metodo.py", "publicacao.py", "importa"], ["gerar_metodo.py", "template_metodo.html", "le"], ["gerar_metodo.py", "versoes.py", "importa"], ["gerar_setores.py", "estudo/PROVENIENCIA_SETORES.md", "cita"], ["gerar_setores.py", "estudo/setores_cortes.csv", "le"], ["gerar_setores.py", "estudo/setores_por_janela.csv", "le"], ["gerar_setores.py", "gerar_extremos.py", "importa"], ["gerar_setores.py", "nucleo/__init__.py", "importa"], ["gerar_setores.py", "nucleo/config.py", "importa"], ["gerar_setores.py", "nucleo/data.py", "importa"], ["gerar_setores.py", "nucleo/qualidade_dados.py", "importa"], ["gerar_setores.py", "planilha_estudo.py", "importa"], ["gerar_setores.py", "publicacao.py", "importa"], ["gerar_setores.py", "template_setores.html", "le"], ["gerar_tela.py", "gerar_extremos.py", "cita"], ["gerar_tela.py", "nucleo/__init__.py", "importa"], ["gerar_tela.py", "nucleo/config.py", "importa"], ["gerar_tela.py", "nucleo/data.py", "importa"], ["gerar_tela.py", "nucleo/faixas.py", "importa"], ["gerar_tela.py", "nucleo/features_mma.py", "importa"], ["gerar_tela.py", "nucleo/qualidade_dados.py", "importa"], ["gerar_tela.py", "nucleo/target.py", "importa"], ["gerar_tela.py", "publicacao.py", "importa"], ["gerar_tela.py", "template.html", "le"], ["nucleo/config.py", "estudo/PROVENIENCIA_FAIXA_EXTREMA.md", "cita"], ["nucleo/config.py", "estudo/PROVENIENCIA_SETORES.md", "cita"], ["nucleo/config.py", "estudo/faixa_extrema_cortes.csv", "cita"], ["nucleo/config.py", "estudo/faixa_extrema_medidas.csv", "cita"], ["nucleo/config.py", "estudo/faixa_extrema_por_janela.csv", "cita"], ["nucleo/config.py", "estudo/setores_cortes.csv", "cita"], ["nucleo/config.py", "estudo/setores_por_janela.csv", "cita"], ["nucleo/config.py", "gerar_extremos.py", "cita"], ["nucleo/config.py", "gerar_setores.py", "cita"], ["nucleo/config.py", "gerar_tela.py", "cita"], ["nucleo/config.py", "planilha_estudo.py", "cita"], ["planilha_estudo.py", "nucleo/__init__.py", "importa"], ["planilha_estudo.py", "nucleo/config.py", "importa"], ["planilha_estudo.py", "nucleo/data.py", "importa"], ["planilha_estudo.py", "nucleo/faixas.py", "importa"], ["planilha_estudo.py", "nucleo/features_mma.py", "importa"], ["planilha_estudo.py", "nucleo/qualidade_dados.py", "importa"], ["publicacao.py", "estilo.css", "le"], ["publicacao.py", "estilo_componentes.css", "le"], ["publicacao.py", "gerar_extremos.py", "cita"], ["template.html", "estilo.css", "le"], ["template.html", "estilo_componentes.css", "le"], ["template_extremos.html", "estilo.css", "le"], ["template_extremos.html", "estilo_componentes.css", "le"], ["template_metodo.html", "estilo.css", "le"], ["template_metodo.html", "estilo_componentes.css", "le"], ["template_setores.html", "estilo.css", "le"], ["template_setores.html", "estilo_componentes.css", "le"], ["tests/test_gerar_extremos.py", "gerar_extremos.py", "testa"], ["tests/test_gerar_extremos.py", "template_extremos.html", "le"], ["tests/test_gerar_metodo.py", "gerar_metodo.py", "testa"], ["tests/test_gerar_metodo.py", "template_metodo.html", "le"], ["tests/test_gerar_metodo.py", "versoes.py", "importa"], ["tests/test_gerar_setores.py", "gerar_setores.py", "testa"], ["tests/test_gerar_setores.py", "nucleo/__init__.py", "importa"], ["tests/test_gerar_setores.py", "nucleo/config.py", "importa"], ["tests/test_gerar_setores.py", "template_setores.html", "le"], ["tests/test_gerar_tela.py", "gerar_tela.py", "testa"], ["tests/test_gerar_tela.py", "template.html", "le"], ["tests/test_planilha_estudo.py", "gerar_extremos.py", "importa"], ["tests/test_planilha_estudo.py", "planilha_estudo.py", "testa"], ["tests/test_planilha_estudo.py", "template_extremos.html", "le"], ["tests/test_publicacao.py", "estilo.css", "le"], ["tests/test_publicacao.py", "estilo_componentes.css", "le"], ["tests/test_publicacao.py", "publicacao.py", "testa"], ["tests/test_site.py", "estilo.css", "cita"], ["tests/test_site.py", "gerar_extremos.py", "importa"], ["tests/test_site.py", "gerar_metodo.py", "importa"], ["tests/test_site.py", "publicacao.py", "importa"], ["tests/test_site.py", "template.html", "le"], ["tests/test_site.py", "template_extremos.html", "le"], ["tests/test_site.py", "template_metodo.html", "le"], ["tests/test_site.py", "template_setores.html", "le"], ["tests/test_site.py", "versoes.py", "importa"], ["versoes.py", "gerar_tela.py", "cita"], ["versoes.py", "nucleo/config.py", "cita"]]};
+const TEMAS = DADOS.temas, ARESTAS = DADOS.arestas;
+const ARQ = {}; TEMAS.forEach((t,ti) => t.f.forEach((f,fi) => { ARQ[f.c] = Object.assign(f, {tema:t, ti, fi}); }));
+const TOTAL = Object.keys(ARQ).length;
+const DURAS = new Set(["importa","testa","le","roda"]);   // apagar o alvo quebra o código de quem aponta
+const TIPOS = [["importa","importa","--e-importa",true],["testa","testa","--e-testa",true],["le","lê ou usa","--e-le",true],["roda","roda","--e-roda",true],
+               ["cita","cita no texto","--e-cita",false]];
+const LIBS = [
+ ["pandas","3.0.3","As tabelas de preços, cortes e frequências."],["numpy","2.5.0","As contas com vetores."],
+ ["yfinance","1.5.1","Baixa os preços. Só o nucleo/data.py a usa."],
+ ["openpyxl","3.1.5","Grava e lê as planilhas de estudo; o pandas a chama por dentro."],["tqdm","4.70.0","A barra de andamento dos downloads."],
+ ["pytest","sem versão","Roda os testes; instalada só no GitHub Actions."]
+];
+// [tipo, onde, o que, sugestão (fazer ou deixar)]
+const LIMPEZA = [
+ ["aparece no site","publicacao.py:30","A aba da triagem diz “onde cada papel está na escala, hoje”, nas quatro páginas. Desde 23/11 ela só mostra o BOVA11.","fazer"],
+ ["aparece no site","gerar_tela.py:184","O rodapé da triagem diz “a escala é a mesma para todos os papéis”. Pelo mesmo motivo, ficou falso.","fazer"],
+ ["promessa vazia","estilo.css:146 e README.md","O README diz que abaixo de 982 pixels aparece um aviso de rolagem. Nenhum molde usa mais essa classe (.dica-rolagem). Ou o aviso volta, ou a regra e a frase saem.","fazer"],
+ ["sem uso","estilo.css e estilo_componentes.css","Regras sem nenhum uso, quase todas da tabela retirada em 23/11: .mini, .mini .on, .c-moderada, .c-alerta, .aviso-linha, tr.marcada e .atalho. As cores --moderada e --alerta continuam em uso.","fazer"],
+ ["sem uso","nucleo/config.py","A constante N_FAIXAS não é lida por nenhum código.","fazer"],
+ ["sem uso","gerar_tela.py:22 e 24","Importa sys e pandas sem usar. Nos testes há mais cinco imports assim: pytest em quatro arquivos e json em um.","fazer"],
+ ["sem uso","publicacao.py e saida/estado.json","O campo “gatilhos” é gravado e nenhum gerador lê. O “papeis_com_alerta” é lido, mas o nome é da v2. Trocar mexe em quatro módulos e nos testes.","deixar"],
+ ["quase sem uso","estudo/faixa_extrema_medidas.csv","A v3 exige o arquivo, mas a medida por janela sobrescreve frequência, taxa-base e horizonte. Sobra só o período dos papéis sem medida. Tirar mexe também no laboratório.","deixar"],
+ ["texto antigo",".gitignore:11","Justifica guardar a pasta estudo/ porque o gerar_alertas.py precisa dela. Ele saiu em 04/11.","fazer"],
+ ["texto antigo","requirements.txt e pyproject.toml","Falam da “tela de distribuição”, do requirements “da raiz” e de triagem de “cada papel líquido”: frases de uma fase anterior.","fazer"],
+ ["texto antigo","publicacao.py, gerar_tela.py e estilo_componentes.css","Comentários que falam em três páginas, gerador de alertas, 61 downloads e tela de gatilhos como se existisse.","fazer"],
+ ["texto antigo","nucleo/__init__.py e nucleo/config.py","Falam em “duas telas” e da v2 no presente. O config diz ter dois blocos, e tem mais.","fazer"],
+ ["texto antigo","README.md e CLAUDE.md","README: a triagem com “cada papel líquido” e que “sempre tem papéis para mostrar”. CLAUDE.md: “só os dois primeiros geradores baixam”, quando são três. Nos dois, “as outras duas” páginas, que hoje são três.","fazer"],
+ ["fora do git","saida/","Na sua máquina, a pasta tem 59 MB. Sobraram alertas.html, alertas.csv e ranking_do_dia.csv da v2, e planilhas de destaques antigos que nenhum gerador remove. Não vai para o site: o GitHub Actions começa com a pasta vazia.","fazer"],
+ ["risco","estudo/PROVENIENCIA_AMPLITUDE.md","O roteiro que gerou os dois csv da v3.1 (exporta_amplitude.py) só existe na pasta temporária da sessão. Se ela for limpa, o roteiro se perde. O passo é guardá-lo no laboratório.","fazer"]
+];
+
+// ---------- estado ----------
+const CHAVE = "companion-conteudo-charretia-b3-v1";
+let estado = {l:{}, ln:{}, d:{}, n:{}, g:{}, abertos:{}, tipos:{}};
+try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && s.d && s.n && s.g) estado = Object.assign(estado, s); } catch(e) {}
+function salva(){ try { localStorage.setItem(CHAVE, JSON.stringify(estado)); } catch(e) {} }
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+const nome = c => c.split("/").pop();
+const dec = c => estado.d[c] || "";
+const tipoVisivel = t => estado.tipos[t] !== undefined ? estado.tipos[t] : TIPOS.find(x => x[0]===t)[3];
+
+// ---------- 1. mapa ----------
+const COLW = 196, NW = 168, NH = 14, PASSO = 17, TOPO = 62;
+function quebraNome(s, n){
+  // divide o nome do tema em até duas linhas de n caracteres, sem cortar palavra
+  const p = s.split(" "), l = [""];
+  p.forEach(w => { const a = l[l.length-1]; if ((a + " " + w).trim().length > n && a) l.push(w); else l[l.length-1] = (a + " " + w).trim(); });
+  if (l.length > 2) { l[1] = l.slice(1).join(" "); l.length = 2; if (l[1].length > n) l[1] = l[1].slice(0, n-1) + "…"; }
+  return l;
+}
+function posicao(f){ return {x: 12 + f.ti*COLW, y: TOPO + f.fi*PASSO}; }
+function curva(a, b){
+  const p = posicao(ARQ[a]), q = posicao(ARQ[b]);
+  const ya = p.y + NH/2, yb = q.y + NH/2;
+  if (ARQ[a].ti === ARQ[b].ti) { const x = p.x + NW, d = 18 + Math.min(60, Math.abs(ya-yb)/4); return `M${x},${ya} C${x+d},${ya} ${x+d},${yb} ${x},${yb}`; }
+  const dir = ARQ[b].ti > ARQ[a].ti, x1 = dir ? p.x+NW : p.x, x2 = dir ? q.x : q.x+NW, m = (x1+x2)/2;
+  return `M${x1},${ya} C${m},${ya} ${m},${yb} ${x2},${yb}`;
+}
+function montaMapa(){
+  const svg = document.getElementById("mapa");
+  const alto = TOPO + Math.max(...TEMAS.map(t => t.f.length))*PASSO + 16, largo = 12 + TEMAS.length*COLW;
+  svg.setAttribute("width", largo); svg.setAttribute("height", alto); svg.setAttribute("viewBox", `0 0 ${largo} ${alto}`);
+  let h = TEMAS.map((t,i) => { const x = 12 + i*COLW, l = quebraNome(t.t, 25), sa = t.f.filter(f => f.s==="apagar").length;
+    return `<g class="col" id="col-${t.id}" data-tema="${t.id}"><title>Tema ${i+1}: ${esc(t.t)}</title>
+      <rect class="faixa ${i%2 ? "par" : ""}" x="${x-6}" y="3" width="${COLW-8}" height="${alto-6}" rx="4"></rect>
+      <text class="cab-num" x="${x}" y="20">${i+1}</text>
+      ${l.map((s,k) => `<text class="cab-col" x="${x+18}" y="${18 + k*12}">${esc(s)}</text>`).join("")}
+      <text class="cab-qtd" x="${x+18}" y="${18 + l.length*12 + 2}">${t.f.length} arquivos · sugiro apagar ${sa}</text></g>`; }).join("");
+  h += ARESTAS.map((a,i) => `<path class="ar ${a[2]}" id="ar-${i}" d="${curva(a[0],a[1])}"><title>${esc(nome(a[0]))} ${TIPOS.find(x=>x[0]===a[2])[1]} ${esc(nome(a[1]))}</title></path>`).join("");
+  h += Object.values(ARQ).map(f => { const p = posicao(f), r = nome(f.c).length > 25 ? nome(f.c).slice(0,24)+"…" : nome(f.c);
+    return `<g class="no" id="no-${esc(f.c)}" data-c="${esc(f.c)}" tabindex="0" transform="translate(${p.x},${p.y})"><rect width="${NW}" height="${NH}" rx="2"></rect><text x="5" y="10.5">${esc(r)}</text><title>${esc(f.c)}</title></g>`; }).join("");
+  svg.innerHTML = h;
+  document.getElementById("filtros").innerHTML = '<span class="rotulo">ligações</span>' + TIPOS.map(t =>
+    `<label><input type="checkbox" data-tipo="${t[0]}" ${tipoVisivel(t[0]) ? "checked" : ""}><span class="amostra" style="border-color:var(${t[2]})${t[0]==='testa'?';border-top-style:dashed':''}"></span>${t[1]} (${ARESTAS.filter(a=>a[2]===t[0]).length})</label>`).join("");
+}
+let fixo = null;
+function pintaMapa(){
+  Object.values(ARQ).forEach(f => { const g = document.getElementById("no-"+f.c); g.classList.toggle("manter", dec(f.c)==="manter"); g.classList.toggle("apagar", dec(f.c)==="apagar"); });
+  ARESTAS.forEach((a,i) => { const el = document.getElementById("ar-"+i);
+    el.classList.toggle("quebra", DURAS.has(a[2]) && dec(a[1])==="apagar" && dec(a[0])!=="apagar");
+    el.classList.toggle("oculta", !tipoVisivel(a[2]) && !el.classList.contains("quebra")); });
+}
+function foca(c){
+  const svg = document.getElementById("mapa");
+  svg.querySelectorAll(".liga,.foco").forEach(e => e.classList.remove("liga","foco"));
+  if (!c) { svg.classList.remove("focado"); return; }
+  svg.classList.add("focado");
+  if (c.startsWith("tema:")) {
+    const id = c.slice(5); document.getElementById("col-"+id).classList.add("foco");
+    TEMAS.find(t => t.id===id).f.forEach(f => document.getElementById("no-"+f.c).classList.add("liga"));
+    ARESTAS.forEach((a,i) => { if (ARQ[a[0]].tema.id===id || ARQ[a[1]].tema.id===id) { document.getElementById("ar-"+i).classList.add("liga");
+      document.getElementById("no-"+a[0]).classList.add("liga"); document.getElementById("no-"+a[1]).classList.add("liga"); } });
+    return;
+  }
+  document.getElementById("no-"+c).classList.add("foco");
+  ARESTAS.forEach((a,i) => { if (a[0]===c || a[1]===c) { document.getElementById("ar-"+i).classList.add("liga"); document.getElementById("no-"+(a[0]===c?a[1]:a[0])).classList.add("liga"); } });
+}
+function ficha(c){
+  const el = document.getElementById("info");
+  if (!c) { el.innerHTML = '<p style="margin:0;color:var(--tinta-2)">Clique num arquivo para ver a ficha dele.</p>'; return; }
+  if (c.startsWith("tema:")) {
+    const id = c.slice(5), t = TEMAS.find(x => x.id===id), ti = TEMAS.indexOf(t);
+    const conta = (filtro, lado) => { const m = {}; ARESTAS.filter(filtro).forEach(a => { const o = ARQ[a[lado]].tema; m[o.id] = (m[o.id]||0) + 1; });
+      const l = Object.entries(m).sort((a,b) => b[1]-a[1]); return l.length ? `<ul>${l.map(([o,n]) => { const k = TEMAS.findIndex(x => x.id===o); return `<li>${k+1}. ${esc(TEMAS[k].t)}: ${n}</li>`; }).join("")}</ul>` : "<ul><li>nenhum</li></ul>"; };
+    const de = a => ARQ[a[0]].tema.id===id, para = a => ARQ[a[1]].tema.id===id, codigo = a => a[2] !== "cita";
+    el.innerHTML = `<h3>Tema ${ti+1}: ${esc(t.t)}</h3>
+      <div><span class="rotulo">${t.f.length} arquivos</span><p style="margin:6px 0 0">${esc(t.r || "")}</p><p style="margin:8px 0 0"><button class="btn" data-ir-tema="${id}">Abrir o tema na parte 2</button></p></div>
+      <div><span class="rotulo">depende de outros temas (código)</span>${conta(a => de(a) && !para(a) && codigo(a), 1)}</div>
+      <div><span class="rotulo">outros temas dependem dele (código)</span>${conta(a => para(a) && !de(a) && codigo(a), 0)}</div>
+      <div><span class="rotulo">citado no texto de outros temas</span>${conta(a => para(a) && !de(a) && !codigo(a), 0)}</div>`;
+    return;
+  }
+  const f = ARQ[c], sai = ARESTAS.filter(a => a[0]===c), entra = ARESTAS.filter(a => a[1]===c);
+  const lista = (arr, lado, tipos) => { const x = arr.filter(a => tipos.includes(a[2])); return x.length ? `<ul>${x.map(a => `<li>${esc(a[lado])}${dec(a[lado])==="apagar" ? ' <span class="ruim">(apagar)</span>' : ""}</li>`).join("")}</ul>` : '<ul><li>nenhum</li></ul>'; };
+  el.innerHTML = `<h3>${esc(c)}</h3>
+    <div><span class="rotulo">tema ${f.ti+1} · sugiro ${f.s} · decisão: ${dec(c) || "nenhuma"}</span><p style="margin:6px 0 0">${esc(f.d)}</p>${f.l.length ? `<p class="mono" style="margin:6px 0 0;color:var(--tinta-2)">bibliotecas: ${f.l.join(", ")}</p>` : ""}
+      <p style="margin:8px 0 0"><button class="btn" data-ir="${esc(c)}">Ir para a linha na tabela</button></p></div>
+    <div><span class="rotulo">depende de</span>${lista(sai,1,["importa","testa","le","roda"])}</div>
+    <div><span class="rotulo">é usado por</span>${lista(entra,0,["importa","testa","le","roda"])}</div>
+    <div><span class="rotulo">citado no texto de</span>${lista(entra,0,["cita"])}</div>`;
+}
+function conflitos(){
+  const duras = ARESTAS.filter(a => DURAS.has(a[2]) && dec(a[1])==="apagar" && dec(a[0])!=="apagar");
+  const moles = ARESTAS.filter(a => !DURAS.has(a[2]) && dec(a[1])==="apagar" && dec(a[0])!=="apagar");
+  const porDoc = {}; moles.forEach(a => (porDoc[a[0]] = porDoc[a[0]] || []).push(a[1]));
+  return {duras, moles, porDoc};
+}
+function pintaConflitos(){
+  const k = conflitos(), el = document.getElementById("conflitos");
+  el.innerHTML = `<span class="rotulo">o que as suas decisões quebram</span>` +
+    (k.duras.length ? `<p class="ruim"><b>${k.duras.length} quebra${k.duras.length>1?"s":""} de código:</b></p><ul>${k.duras.map(a => `<li><code>${esc(a[0])}</code> ${TIPOS.find(x=>x[0]===a[2])[1]} <code>${esc(a[1])}</code>, marcado para apagar</li>`).join("")}</ul>`
+                    : `<p class="ok">Nenhuma quebra de código: nada que fica importa, testa ou lê algo marcado para apagar.</p>`) +
+    (Object.keys(k.porDoc).length ? `<p><b>${k.moles.length} referência${k.moles.length>1?"s":""} no texto ficam apontando para arquivos apagados</b>, em ${Object.keys(k.porDoc).length} arquivo${Object.keys(k.porDoc).length>1?"s":""}. Não quebram nada, mas o texto precisa de uma revisão depois:</p>
+      <ul>${Object.entries(k.porDoc).sort((a,b)=>b[1].length-a[1].length).map(([d,l]) => `<li><code>${esc(d)}</code>: ${l.length} (${l.slice(0,4).map(x=>esc(nome(x))).join(", ")}${l.length>4?", …":""})</li>`).join("")}</ul>` : "");
+}
+
+// ---------- painel dos temas ----------
+function montaResumo(){
+  document.getElementById("resumo-temas").innerHTML = TEMAS.map((t,i) => {
+    const kb = t.f.reduce((s,f) => s + f.kb, 0), sa = t.f.filter(f => f.s==="apagar").length;
+    return `<button class="rt" data-ir-tema="${t.id}">
+      <span class="rt-topo"><span class="rt-num">${i+1}</span><span class="rt-nome">${esc(t.t)}</span></span>
+      <span class="rt-dados">${t.f.length} arquivo${t.f.length>1?"s":""} · ${Math.round(kb).toLocaleString("pt-BR")} KB · sugiro apagar ${sa}</span>
+      <span class="rt-barra" id="rb-${t.id}"></span>
+      <span class="rt-dados" id="rd-${t.id}"></span></button>`; }).join("");
+}
+function pintaResumo(){
+  const q = conflitos().duras;
+  TEMAS.forEach(t => { const c = contas(t.f), n = t.f.length, qt = q.filter(a => ARQ[a[0]].tema.id===t.id).length;
+    document.getElementById("rb-"+t.id).innerHTML = `<span class="m" style="width:${100*c.m/n}%"></span><span class="x" style="width:${100*c.x/n}%"></span>`;
+    document.getElementById("rd-"+t.id).innerHTML = (c.s===n ? "nada decidido" : `${c.m} manter · ${c.x} apagar · ${c.s} sem decisão`) + (qt ? ` <span class="rt-quebra">· ${qt} quebra${qt>1?"s":""}</span>` : ""); });
+}
+function irParaTema(id){
+  const d = document.getElementById("tema-"+id); d.open = true; estado.abertos[id] = true; salva();
+  d.scrollIntoView({block:"start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+}
+
+// ---------- 2. temas ----------
+function montaTemas(){
+  document.getElementById("temas").innerHTML = TEMAS.map((t,i) => {
+    const sugA = t.f.filter(f => f.s==="apagar").length, temImp = t.f.some(f => f.i);
+    const aberto = estado.abertos[t.id] !== undefined ? estado.abertos[t.id] : t.id === "estudo";
+    return `
+  <details class="tema" id="tema-${t.id}" ${aberto ? "open" : ""}>
+    <summary><h3><span class="num">${i+1}</span>${esc(t.t)}</h3><span class="progresso" id="prog-${t.id}"></span></summary>
+    <div class="corpo">
+      ${t.r ? `<p>${esc(t.r)}</p>` : ""}
+      ${t.a ? `<p class="atencao"><b>Atenção:</b> ${esc(t.a)}</p>` : ""}
+      <div class="acoes"><span class="rotulo">o tema inteiro</span>
+        <button class="btn" data-tema="${t.id}" data-acao="sugestao">Aceitar minhas sugestões (${t.f.length - sugA} manter, ${sugA} apagar)</button>
+        <button class="btn" data-tema="${t.id}" data-acao="manter">Manter todos</button>
+        <button class="btn" data-tema="${t.id}" data-acao="apagar">Apagar todos</button>
+        <button class="btn" data-tema="${t.id}" data-acao="limpar">Limpar</button>
+      </div>
+      <div class="caixa-tabela"><table class="t-arquivos">
+        <thead><tr><th>arquivo</th><th>commit</th><th>KB</th><th>o que é</th>${temImp ? "<th>importado ou rodado por</th>" : ""}<th>sugiro</th><th>decisão</th><th>nota</th></tr></thead>
+        <tbody>${t.f.map(f => `
+          <tr id="lin-${esc(f.c)}">
+            <td class="arq">${esc(f.c)}</td><td class="n">${f.dt}</td><td class="n">${f.kb.toLocaleString("pt-BR")}</td>
+            <td>${esc(f.d)}</td>${temImp ? `<td class="imp">${esc(f.i)}</td>` : ""}
+            <td><span class="sug ${f.s}">${f.s}</span></td>
+            <td class="dec"><button class="btn" data-c="${esc(f.c)}" data-v="manter">Manter</button> <button class="btn" data-c="${esc(f.c)}" data-v="apagar">Apagar</button></td>
+            <td><input id="nota-${esc(f.c)}" data-c="${esc(f.c)}" value="${esc(estado.n[f.c]||"")}" placeholder="opcional" aria-label="Nota sobre ${esc(f.c)}"></td>
+          </tr>`).join("")}
+        </tbody></table></div>
+      <textarea id="com-${t.id}" data-tema="${t.id}" placeholder="Comentário ou pergunta sobre o tema inteiro" aria-label="Comentário sobre ${esc(t.t)}">${esc(estado.g[t.id]||"")}</textarea>
+    </div>
+  </details>`}).join("");
+}
+function pintaLinha(f){
+  const tr = document.getElementById("lin-"+f.c), d = dec(f.c);
+  tr.dataset.estado = d; tr.classList.toggle("contra", !!d && d !== f.s);
+  tr.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === d));
+}
+function contas(lista){
+  const m = lista.filter(f => dec(f.c)==="manter").length, x = lista.filter(f => dec(f.c)==="apagar").length;
+  return {m, x, s: lista.length - m - x};
+}
+
+// ---------- 4. dados de negócio ----------
+const DADOS_NEG = [
+ ["estudo/faixa_extrema_cortes.csv","O limiar de 98 papéis em 9 janelas e 2 percentis.","csv","gerar_extremos.py","Exportado em 19/10/2026. É daqui que sai a lista de papéis da v3."],
+ ["estudo/faixa_extrema_por_janela.csv","A frequência, a taxa-base e o período de 82 papéis.","csv","gerar_extremos.py","16 dos 98 papéis têm corte e não têm medida: não podem virar destaque."],
+ ["estudo/faixa_extrema_medidas.csv","As mesmas medidas, na média das janelas.","csv","gerar_extremos.py","Quase tudo é sobrescrito. Ponto 8 da parte 3."],
+ ["estudo/setores_cortes.csv","O limiar do decil 0 nos 18 papéis travados, com o setor.","csv","gerar_setores.py","Exportado em 04/11/2026."],
+ ["estudo/setores_por_janela.csv","A frequência dos 18 papéis em 45 pregões.","csv","gerar_setores.py",""],
+ ["estudo/amplitude_limiares.csv","O que conta como muitos papéis, por média e percentil.","csv","gerar_extremos.py","O roteiro que o gerou não está em nenhum dos dois repositórios."],
+ ["estudo/amplitude_excessos.csv","O deslocamento somado à frequência (v3.1).","csv","gerar_extremos.py","Idem."],
+ ["lista_tickers_liquidos.xlsx","Os 100 papéis líquidos.","planilha","nenhum código","Idêntica, byte a byte, à do laboratório. Os papéis da v3 já chegam pelos cortes."],
+ ["nucleo/config.py","Janela 90, horizonte 45, início do teste em 2021, as cinco divisões e as notas da v4.","constantes","os geradores e a planilha","As notas da v4 trazem resultado de teste escrito à mão."],
+ ["versoes.py","Os parâmetros e os números das quatro versões.","texto em código","gerar_metodo.py","A receita de volta da v2 aponta para o commit 84bfcb5; conferi que os arquivos dela existem lá."]
+];
+function montaDados(){
+  document.getElementById("t-dados").innerHTML = `<thead><tr><th>onde</th><th>o que guarda</th><th>forma</th><th>quem usa</th><th>observação</th><th>sua decisão</th></tr></thead><tbody>` +
+    DADOS_NEG.map((r,i) => `<tr><td class="arq">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class="imp">${esc(r[3])}</td><td>${esc(r[4])}</td><td class="mono" id="dn-${i}"></td></tr>`).join("") + `</tbody>`;
+}
+function pintaDados(){
+  DADOS_NEG.forEach((r,i) => { const c = document.getElementById("dn-"+i);
+    if (!ARQ[r[0]]) { c.textContent = "—"; return; }
+    const d = dec(r[0]); c.innerHTML = d ? `<span class="sug ${d}">${d}</span>` : "sem decisão"; });
+}
+
+// ---------- 3. limpeza por dentro ----------
+function montaLimpeza(){
+  document.getElementById("t-limpeza").innerHTML = `<thead><tr><th>nº</th><th>tipo</th><th>onde</th><th>o que é</th><th>sugiro</th><th>decisão</th><th>nota</th></tr></thead><tbody>` + LIMPEZA.map((x,i) =>
+   `<tr id="lp-${i}"><td class="n">${i+1}</td><td class="mono">${esc(x[0])}</td><td class="arq">${esc(x[1])}</td><td>${esc(x[2])}</td><td><span class="sug ${x[3]==="fazer"?"alerta":"manter"}">${x[3]}</span></td>
+    <td class="dec"><button class="btn" data-lp="${i}" data-lv="fazer">Fazer</button> <button class="btn" data-lp="${i}" data-lv="deixar">Deixar</button></td><td><input data-ln="${i}" value="${esc(estado.ln[i]||"")}" placeholder="opcional" aria-label="Nota sobre ${esc(x[1])}"></td></tr>`).join("") + "</tbody>";
+}
+function pintaLimpeza(){
+  LIMPEZA.forEach((x,i) => { const tr = document.getElementById("lp-"+i), d = estado.l[i] || ""; tr.classList.toggle("contra", !!d && d !== x[3]);
+    tr.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.lv === d)); });
+  const n = v => LIMPEZA.filter((x,i) => (estado.l[i]||"") === v).length;
+  document.getElementById("prog-limpeza").textContent = `${LIMPEZA.length} pontos · ${n("fazer")} fazer · ${n("deixar")} deixar · ${n("")} sem decisão`;
+}
+// ---------- 6. camadas ----------
+const CAMADAS = [
+ ["Execução","O que dispara tudo.",[".github/workflows/publicar.yml"]],
+ ["Telas","Montam cada página.",["gerar_tela.py","gerar_extremos.py","gerar_setores.py","gerar_metodo.py"]],
+ ["Entrada e saída","Rede, planilhas, abas e arquivos.",["nucleo/data.py","planilha_estudo.py","publicacao.py"]],
+ ["Regra","Contas puras, parâmetros e registro.",["nucleo/__init__.py","nucleo/config.py","nucleo/target.py","nucleo/features_mma.py","nucleo/faixas.py","nucleo/qualidade_dados.py","versoes.py"]]
+];
+function montaCamadas(){
+  document.getElementById("camadas").innerHTML = CAMADAS.map(c => `<div class="camada"><div><b>${c[0]}</b><small>${c[1]}</small></div><ul>${c[2].map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("");
+  const de = {}; CAMADAS.forEach((c,i) => c[2].forEach(x => de[x] = i));
+  const m = CAMADAS.map(() => CAMADAS.map(() => 0));
+  ARESTAS.forEach(a => { if ((a[2]==="importa"||a[2]==="roda") && !a[1].endsWith("__init__.py") && de[a[0]]!==undefined && de[a[1]]!==undefined) m[de[a[0]]][de[a[1]]]++; });
+  let fora = 0; m.forEach((l,i) => l.forEach((n,j) => { if (j<i) fora += n; }));
+  document.getElementById("t-matriz").innerHTML = `<thead><tr><th>de ↓ para →</th>${CAMADAS.map(c => `<th>${c[0]}</th>`).join("")}</tr></thead><tbody>` + m.map((l,i) => `<tr><td><b>${CAMADAS[i][0]}</b></td>${l.map((n,j) => `<td class="${n ? (j<i ? "fora" : j>i ? "dentro" : "") : ""}">${n || "—"}</td>`).join("")}</tr>`).join("") + "</tbody>";
+  const v = document.getElementById("veredito-camadas"); v.className = fora ? "ruim" : "ok";
+  v.textContent = fora ? `${fora} ligações apontam para fora.` : "Nenhuma ligação aponta para fora: a regra principal está respeitada. Verde é ligação para dentro. Sem cor é ligação dentro da mesma camada.";
+}
+// ---------- 5. bibliotecas ----------
+function usuarios(lib){ return Object.values(ARQ).filter(f => f.l.includes(lib)); }
+function montaLibs(){
+  document.getElementById("t-libs").innerHTML = `<thead><tr><th>biblioteca</th><th>versão</th><th>para que serve</th><th>importada por</th><th>com as suas decisões</th></tr></thead><tbody>` +
+    LIBS.map(l => { const u = usuarios(l[0]);
+      return `<tr><td class="mono"><b>${l[0]}</b></td><td class="n" style="text-align:left">${l[1]}</td><td>${esc(l[2])}</td>
+      <td><details class="dentro"><summary>${u.length} arquivo${u.length===1?"":"s"}</summary><ul>${u.map(f => `<li>${esc(f.c)}</li>`).join("") || "<li>nenhum</li>"}</ul></details></td>
+      <td id="lib-${l[0]}"></td></tr>`; }).join("") + `</tbody>`;
+}
+function semUso(){ return LIBS.filter(l => { const u = usuarios(l[0]); return u.length && u.every(f => dec(f.c)==="apagar"); }).map(l => l[0]); }
+function pintaLibs(){
+  LIBS.forEach(l => { const u = usuarios(l[0]), ficam = u.filter(f => dec(f.c)!=="apagar").length, c = document.getElementById("lib-"+l[0]);
+    if (!u.length) c.innerHTML = '<span class="sug alerta">já sem uso</span>';
+    else if (!ficam) c.innerHTML = '<span class="sug apagar">fica sem uso</span> <span class="mono">pode sair do requirements</span>';
+    else c.innerHTML = `<span class="sug manter">em uso</span> <span class="mono">${ficam} de ${u.length} ficam</span>`; });
+}
+
+// ---------- resposta ----------
+function resposta(){
+  const L = ["Revisão de conteúdo · charretia_previsor_movimentos_b3 · rodada 1 (29/11/2026, commit 53da354)",
+             "Apagar = tirar do repositório; o histórico do git guarda.", ""];
+  let algum = false;
+  TEMAS.forEach((t,i) => {
+    const c = contas(t.f), com = (estado.g[t.id]||"").trim(), notas = t.f.filter(f => (estado.n[f.c]||"").trim());
+    if (!c.m && !c.x && !com && !notas.length) return;
+    algum = true;
+    L.push(`${i+1}. ${t.t} — ${c.m} manter, ${c.x} apagar, ${c.s} sem decisão`);
+    const ap = t.f.filter(f => dec(f.c)==="apagar");
+    if (ap.length) L.push(`   apagar: ${ap.map(f => f.c).join(", ")}`);
+    const contra = t.f.filter(f => dec(f.c) && dec(f.c) !== f.s);
+    if (contra.length) L.push(`   contra a sugestão: ${contra.map(f => `${f.c} (sugeri ${f.s}, decidi ${dec(f.c)})`).join("; ")}`);
+    notas.forEach(f => L.push(`   nota em ${f.c}${dec(f.c) ? "" : " (sem decisão)"}: ${estado.n[f.c].trim()}`));
+    if (com) L.push(`   comentário do tema: ${com}`);
+    L.push("");
+  });
+  if (!algum && !Object.values(estado.l).some(Boolean)) L.push("(nada marcado ainda)", "");
+  ["fazer","deixar"].forEach(v => { const l = LIMPEZA.map((x,i) => [x,i]).filter(p => estado.l[p[1]]===v);
+    if (l.length) { L.push(`Parte 3, limpeza dentro dos arquivos — ${v} (${l.length}):`); l.forEach(([x,i]) => L.push(`   ${i+1}. ${x[1]} [${x[0]}]${x[3]!==v ? " (contra a sugestão)" : ""}${(estado.ln[i]||"").trim() ? " — nota: "+estado.ln[i].trim() : ""}`)); L.push(""); } });
+  LIMPEZA.forEach((x,i) => { if (!estado.l[i] && (estado.ln[i]||"").trim()) L.push(`Nota sem decisão no ponto ${i+1}, ${x[1]}: ${estado.ln[i].trim()}`); });
+  const k = conflitos();
+  if (k.duras.length) { L.push(`QUEBRAS DE CÓDIGO (${k.duras.length}):`); k.duras.forEach(a => L.push(`   ${a[0]} ${TIPOS.find(x=>x[0]===a[2])[1]} ${a[1]}, marcado para apagar`)); L.push(""); }
+  if (k.moles.length) L.push(`Referências no texto que ficam apontando para apagados: ${k.moles.length}, em ${Object.keys(k.porDoc).map(nome).join(", ")}`);
+  const su = semUso(); if (su.length) L.push(`Bibliotecas que ficam sem uso: ${su.join(", ")}`);
+  if (k.moles.length || su.length) L.push("");
+  L.push(`(${contas(Object.values(ARQ)).s} de ${TOTAL} arquivos e ${LIMPEZA.filter((x,i) => !estado.l[i]).length} de ${LIMPEZA.length} pontos de limpeza sem decisão)`);
+  return L.join("\n");
+}
+function atualiza(){
+  TEMAS.forEach(t => { const c = contas(t.f);
+    document.getElementById("prog-"+t.id).innerHTML = `${t.f.length} arquivo${t.f.length>1?"s":""} · <span class="m">${c.m} manter</span> · <span class="x">${c.x} apagar</span> · ${c.s} sem decisão`; });
+  const c = contas(Object.values(ARQ)), q = conflitos().duras.length;
+  document.getElementById("placar").innerHTML = `<span><strong>${TOTAL}</strong> arquivos</span><span><strong>${ARESTAS.length}</strong> ligações</span><span class="m"><strong>${c.m}</strong> manter</span><span class="x"><strong>${c.x}</strong> apagar</span><span><strong>${c.s}</strong> sem decisão</span><span class="q"><strong>${q}</strong> quebra${q===1?"":"s"}</span>`;
+  pintaMapa(); pintaConflitos(); pintaDados(); pintaLibs(); pintaResumo(); pintaLimpeza();
+  if (fixo) ficha(fixo);
+  document.getElementById("saida").textContent = resposta();
+}
+
+// ---------- eventos ----------
+function irPara(c){
+  const f = ARQ[c], d = document.getElementById("tema-"+f.tema.id);
+  d.open = true; estado.abertos[f.tema.id] = true; salva();
+  const tr = document.getElementById("lin-"+c); tr.classList.add("realce"); tr.scrollIntoView({block:"center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+  setTimeout(() => tr.classList.remove("realce"), 2200);
+}
+document.addEventListener("click", e => {
+  const no = e.target.closest(".no");
+  if (no) { const c = no.dataset.c; fixo = fixo === c ? null : c; foca(fixo); ficha(fixo); return; }
+  const col = e.target.closest(".col");
+  if (col) { const c = "tema:" + col.dataset.tema; fixo = fixo === c ? null : c; foca(fixo); ficha(fixo); return; }
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.lp) { estado.l[b.dataset.lp] = estado.l[b.dataset.lp]===b.dataset.lv ? "" : b.dataset.lv; salva(); return atualiza(); }
+  if (b.dataset.limpa) { LIMPEZA.forEach((x,i) => estado.l[i] = b.dataset.limpa==="sugestao" ? x[3] : ""); salva(); return atualiza(); }
+  if (b.dataset.irTema) return irParaTema(b.dataset.irTema);
+  if (b.id === "copiar") return copia();
+  if (b.dataset.ir) return irPara(b.dataset.ir);
+  if (b.dataset.v && b.dataset.c) { const c = b.dataset.c; estado.d[c] = dec(c) === b.dataset.v ? "" : b.dataset.v; pintaLinha(ARQ[c]); }
+  else if (b.dataset.acao) { const t = TEMAS.find(x => x.id === b.dataset.tema);
+    t.f.forEach(f => { estado.d[f.c] = b.dataset.acao==="sugestao" ? f.s : b.dataset.acao==="limpar" ? "" : b.dataset.acao; pintaLinha(f); }); }
+  else return;
+  salva(); atualiza();
+});
+document.addEventListener("keydown", e => { const no = e.target.closest && e.target.closest(".no"); if (no && (e.key==="Enter"||e.key===" ")) { e.preventDefault(); no.dispatchEvent(new MouseEvent("click",{bubbles:true})); } });
+document.getElementById("mapa").addEventListener("mouseover", e => { const no = e.target.closest(".no"); if (no && !fixo) foca(no.dataset.c); });
+document.getElementById("mapa").addEventListener("mouseleave", () => { if (!fixo) foca(null); });
+document.addEventListener("input", e => {
+  const el = e.target;
+  if (el.tagName === "INPUT" && el.dataset.c) estado.n[el.dataset.c] = el.value;
+  else if (el.dataset.ln) estado.ln[el.dataset.ln] = el.value;
+  else if (el.tagName === "TEXTAREA" && el.dataset.tema) estado.g[el.dataset.tema] = el.value;
+  else return;
+  salva(); document.getElementById("saida").textContent = resposta();
+});
+document.addEventListener("change", e => { if (e.target.dataset && e.target.dataset.tipo) { estado.tipos[e.target.dataset.tipo] = e.target.checked; salva(); pintaMapa(); } });
+document.addEventListener("toggle", e => { if (e.target.classList && e.target.classList.contains("tema")) { estado.abertos[e.target.id.replace("tema-","")] = e.target.open; salva(); } }, true);
+function copia(){
+  const txt = resposta(), aviso = document.getElementById("estado-copia");
+  const seleciona = () => { const r = document.createRange(); r.selectNodeContents(document.getElementById("saida")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); aviso.textContent = "selecionado; use Ctrl+C"; };
+  try { navigator.clipboard.writeText(txt).then(() => { aviso.textContent = "copiado"; }, seleciona); } catch(err) { seleciona(); }
+}
+montaResumo(); montaMapa(); montaTemas(); montaDados(); montaLibs(); montaLimpeza(); montaCamadas();
+TEMAS.forEach(t => t.f.forEach(pintaLinha));
+atualiza();
+</script>
+
+</body>
+</html>

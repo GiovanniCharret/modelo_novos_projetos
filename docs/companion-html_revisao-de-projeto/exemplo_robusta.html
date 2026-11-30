@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revisão de conteúdo do ROBUSTA</title>
+<style>
+/* Layout: mapa de dependências no topo; temas com as tabelas de decisão; dados de negócio e bibliotecas no fim; barra fixa monta a resposta. */
+:root{
+  --chao:#eef1f4; --folha:#ffffff; --tinta:#1b2430; --tinta-2:#55606e; --fio:#d3d9e0;
+  --acento:#2a4d8f; --acento-suave:#e3eaf6;
+  --manter:#2f7a4f; --manter-f:#e2f1e8; --apagar:#b03a2e; --apagar-f:#f7e3e0; --alerta:#9a6a12; --alerta-f:#f6edd9;
+  --e-importa:#2a4d8f; --e-testa:#6b7a8c; --e-le:#b8740a; --e-espec:#6a4fb3; --e-cita:#b9c2cc;
+  --serif:"Source Serif 4",Georgia,serif; --sans:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --chao:#12161c; --folha:#1a2029; --tinta:#e4e8ee; --tinta-2:#9aa5b3; --fio:#2c3542; --acento:#8fb0ec; --acento-suave:#1f2b40;
+  --manter:#6fc493; --manter-f:#18301f; --apagar:#ec8a7f; --apagar-f:#3a1b17; --alerta:#e0b357; --alerta-f:#33280f;
+  --e-importa:#8fb0ec; --e-testa:#7f8b9a; --e-le:#e0a33f; --e-espec:#b3a6ec; --e-cita:#3a4554; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --chao:#12161c; --folha:#1a2029; --tinta:#e4e8ee; --tinta-2:#9aa5b3; --fio:#2c3542; --acento:#8fb0ec; --acento-suave:#1f2b40;
+  --manter:#6fc493; --manter-f:#18301f; --apagar:#ec8a7f; --apagar-f:#3a1b17; --alerta:#e0b357; --alerta-f:#33280f;
+  --e-importa:#8fb0ec; --e-testa:#7f8b9a; --e-le:#e0a33f; --e-espec:#b3a6ec; --e-cita:#3a4554; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--chao);color:var(--tinta);font:15px/1.55 var(--sans);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 240px}
+.pagina{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font:650 1.9rem/1.2 var(--serif);margin:0;text-wrap:balance}
+.bloco-titulo{display:flex;flex-direction:column;gap:6px;margin-top:22px}
+.bloco-titulo h2{font:650 1.5rem/1.25 var(--serif);margin:0;text-wrap:balance}
+.rotulo{font:500 .72rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--tinta-2)}
+.lede{color:var(--tinta-2);max-width:74ch;margin:0}
+.aviso{background:var(--acento-suave);border:1px solid var(--fio);border-radius:6px;padding:12px 14px;font-size:.92rem;max-width:84ch}
+.placar{display:flex;gap:20px;flex-wrap:wrap;font:.86rem var(--mono);color:var(--tinta-2);font-variant-numeric:tabular-nums}
+.placar strong{color:var(--tinta);font-weight:500}
+.placar .m strong{color:var(--manter)} .placar .x strong{color:var(--apagar)} .placar .q strong{color:var(--apagar)}
+.cartao{background:var(--folha);border:1px solid var(--fio);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+/* índice das partes */
+.indice ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.indice a{display:inline-block;padding:4px 0;color:var(--acento);font-weight:500;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.indice a:hover{text-decoration-thickness:2px}
+.indice a:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+.legenda-nav{font:.74rem var(--mono);color:var(--alerta);margin-left:6px}
+.bloco-titulo{scroll-margin-top:16px}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+/* mapa */
+.filtros{display:flex;gap:14px;flex-wrap:wrap;font-size:.84rem;align-items:center}
+.filtros label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.amostra{display:inline-block;width:22px;height:0;border-top:2px solid}
+.caixa-mapa{overflow:auto;max-height:620px;border:1px solid var(--fio);border-radius:4px;background:var(--chao)}
+svg text{font-family:var(--mono)}
+.no rect{fill:var(--folha);stroke:var(--fio);stroke-width:1}
+.no text{font-size:10.5px;fill:var(--tinta)}
+.no{cursor:pointer}
+.no.manter rect{fill:var(--manter-f);stroke:var(--manter)}
+.no.apagar rect{fill:var(--apagar-f);stroke:var(--apagar)}
+.no.apagar text{fill:var(--apagar)}
+.no.foco rect{stroke:var(--acento);stroke-width:2}
+.cab-col{font-size:10.5px;fill:var(--tinta);font-weight:500}
+.cab-num{font-size:15px;fill:var(--acento);font-weight:500}
+.cab-qtd{font-size:9.5px;fill:var(--tinta-2)}
+.faixa{fill:var(--folha);stroke:var(--fio);stroke-width:1}
+.faixa.par{fill:var(--acento-suave);opacity:.55}
+.col{cursor:pointer}
+.col.foco .faixa{stroke:var(--acento);stroke-width:2;opacity:1}
+svg.focado .col .faixa{opacity:.35} svg.focado .col.foco .faixa{opacity:1}
+/* painel de temas */
+.resumo-temas{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px}
+.rt{font:inherit;color:var(--tinta);text-align:left;cursor:pointer;background:var(--folha);border:1px solid var(--fio);border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.rt:hover{border-color:var(--tinta-2)}
+.rt:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+.rt-topo{display:flex;gap:8px;align-items:baseline}
+.rt-num{font:500 1rem var(--mono);color:var(--acento)}
+.rt-nome{font:600 .9rem/1.3 var(--sans);text-wrap:balance}
+.rt-dados{font:.74rem var(--mono);color:var(--tinta-2);font-variant-numeric:tabular-nums}
+.rt-barra{height:6px;display:flex;border-radius:3px;overflow:hidden;background:var(--fio)}
+.rt-barra span{display:block;height:100%}
+.rt-barra .m{background:var(--manter)} .rt-barra .x{background:var(--apagar)}
+.rt-quebra{font:.74rem var(--mono);color:var(--apagar)}
+.ar{fill:none;stroke-width:1.1;opacity:.75}
+.ar.importa{stroke:var(--e-importa)} .ar.testa{stroke:var(--e-testa);stroke-dasharray:3 2} .ar.le{stroke:var(--e-le);stroke-width:2}
+.ar.especifica,.ar.copia{stroke:var(--e-espec);stroke-dasharray:6 3} .ar.cita{stroke:var(--e-cita);opacity:.6}
+.ar.quebra{stroke:var(--apagar)!important;stroke-width:2.4;opacity:1;stroke-dasharray:none}
+svg.focado .ar{opacity:.06} svg.focado .ar.liga{opacity:1;stroke-width:1.8}
+svg.focado .no{opacity:.3} svg.focado .no.liga,svg.focado .no.foco{opacity:1}
+.ar.oculta{display:none} svg.focado .ar.oculta.liga{display:inline}
+.info{font-size:.88rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 18px}
+.info h3{font:650 1rem var(--serif);margin:0;grid-column:1/-1}
+.info ul{margin:2px 0 0;padding-left:16px;font:.76rem/1.6 var(--mono);color:var(--tinta-2);word-break:break-all}
+.conflitos ul{margin:4px 0 0;padding-left:18px;font-size:.86rem}
+.conflitos li code{font:.78rem var(--mono)}
+.ok{color:var(--manter)} .ruim{color:var(--apagar)}
+/* temas */
+.tema{background:var(--folha);border:1px solid var(--fio);border-radius:6px;min-width:0}
+.tema>summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between}
+.tema>summary::-webkit-details-marker{display:none}
+.tema>summary h3{font:650 1.2rem/1.3 var(--serif);margin:0;text-wrap:balance}
+.tema>summary h3::before{content:"▸";display:inline-block;width:1.1em;color:var(--tinta-2);font-family:var(--sans)}
+.tema[open]>summary h3::before{content:"▾"}
+.num{font:500 .78rem var(--mono);color:var(--tinta-2);margin-right:6px}
+.progresso{font:.8rem var(--mono);color:var(--tinta-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.progresso .m{color:var(--manter)} .progresso .x{color:var(--apagar)}
+.corpo{padding:0 16px 16px;display:flex;flex-direction:column;gap:10px}
+.corpo p,.cartao p{margin:0;max-width:80ch}
+.atencao{font-size:.9rem;padding:8px 10px;border-radius:4px;background:var(--alerta-f)}
+.atencao b{color:var(--alerta)}
+.acoes{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.acoes .rotulo{margin-right:4px}
+.btn{font:500 .8rem var(--sans);cursor:pointer;border:1px solid var(--fio);background:transparent;color:var(--tinta);border-radius:4px;padding:5px 9px;white-space:nowrap}
+.btn:hover{border-color:var(--tinta-2)}
+.btn[aria-pressed="true"][data-v="manter"]{background:var(--manter-f);border-color:var(--manter);color:var(--manter)}
+.btn[aria-pressed="true"][data-v="apagar"]{background:var(--apagar-f);border-color:var(--apagar);color:var(--apagar)}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible,.no:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+.caixa-tabela{overflow-x:auto;border:1px solid var(--fio);border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:.85rem}
+.t-arquivos{min-width:900px}
+th,td{text-align:left;vertical-align:top;padding:7px 9px;border-bottom:1px solid var(--fio)}
+tr:last-child td{border-bottom:0}
+th{font:500 .68rem var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--tinta-2);background:var(--chao);white-space:nowrap}
+td.arq{font:.78rem var(--mono);word-break:break-all;width:22%}
+td.n{font:.76rem var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--tinta-2);text-align:right}
+td.imp{font:.74rem var(--mono);color:var(--tinta-2);width:15%}
+tr[data-estado="manter"] td:first-child{box-shadow:inset 4px 0 var(--manter)}
+tr[data-estado="apagar"] td:first-child{box-shadow:inset 4px 0 var(--apagar)}
+tr[data-estado="apagar"] td.arq{text-decoration:line-through;text-decoration-color:var(--apagar)}
+tr.contra td{background:var(--alerta-f)}
+tr.realce td{outline:2px solid var(--acento);outline-offset:-2px}
+.sug{font:500 .7rem/1 var(--mono);letter-spacing:.05em;text-transform:uppercase;padding:4px 6px;border-radius:4px;white-space:nowrap}
+.sug.manter{background:var(--manter-f);color:var(--manter)} .sug.apagar{background:var(--apagar-f);color:var(--apagar)} .sug.alerta{background:var(--alerta-f);color:var(--alerta)}
+td.dec{white-space:nowrap}
+td input{width:100%;min-width:130px;font:.8rem var(--sans);color:var(--tinta);background:var(--chao);border:1px solid var(--fio);border-radius:4px;padding:4px 7px}
+textarea{width:100%;font:.9rem var(--sans);color:var(--tinta);background:var(--chao);border:1px solid var(--fio);border-radius:4px;padding:7px 9px;min-height:40px;resize:vertical}
+.t-larga{min-width:760px}
+td code{font:.78rem var(--mono)}
+.mono{font:.78rem var(--mono)}
+details.dentro summary{cursor:pointer;color:var(--acento);font-size:.84rem}
+details.dentro ul{margin:4px 0 0;padding-left:16px;font:.74rem/1.6 var(--mono);color:var(--tinta-2)}
+.resposta-box{border-left:3px solid var(--acento);padding:4px 0 4px 14px;display:flex;flex-direction:column;gap:8px}
+.resposta-box ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;max-width:82ch}
+.resposta-box code{font:.82rem var(--mono);background:var(--chao);padding:1px 5px;border-radius:3px}
+/* barra */
+.barra{position:fixed;left:0;right:0;bottom:0;background:var(--folha);border-top:1px solid var(--fio);padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:5}
+.barra-dentro{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.barra-linha{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.barra pre{margin:0;max-height:120px;overflow:auto;font:.76rem/1.5 var(--mono);background:var(--chao);border:1px solid var(--fio);border-radius:4px;padding:8px 10px;white-space:pre-wrap;color:var(--tinta)}
+.copiar{background:var(--acento);color:var(--folha);border-color:var(--acento)}
+.copiar:hover{border-color:var(--acento)}
+.estado-copia{font:.8rem var(--mono);color:var(--tinta-2)}
+</style>
+</head>
+<body>
+
+<div class="pagina">
+  <header style="display:flex;flex-direction:column;gap:10px">
+    <span class="rotulo">esboço da skill · leitura de conteúdo · rebuild_robusta_backtests · 28/11/2026</span>
+    <h1>Revisão de conteúdo, por tema</h1>
+    <p class="lede">Os 137 arquivos do repositório, em cinco partes. Primeiro, o mapa de quem depende de quem. Depois, os 11 temas, onde você decide cada arquivo: manter ou apagar. Em seguida, os dados de negócio guardados nos arquivos e as bibliotecas que cada um usa. A quinta parte, sobre arquitetura, ainda é uma proposta. O mapa e as bibliotecas reagem às suas decisões. A barra do rodapé monta o texto para colar no chat.</p>
+    <div class="aviso"><b>Esboço.</b> A lista de arquivos, as datas, os tamanhos, os imports e as citações foram extraídos do repositório hoje. As descrições e as sugestões são uma primeira leitura minha. <b>Apagar</b> quer dizer tirar do repositório: o histórico do git continua guardando o arquivo. Uma nota sem botão marcado não conta como decisão.</div>
+    <nav class="indice" aria-label="Partes da página"><ul>
+      <li><a href="#parte-1">Parte 1 - O mapa: quem depende de quem</a></li>
+      <li><a href="#parte-2">Parte 2 - A decisão, tema por tema</a></li>
+      <li><a href="#parte-3">Parte 3 - Dados de negócio guardados nos arquivos</a></li>
+      <li><a href="#parte-4">Parte 4 - As bibliotecas, arquivo por arquivo</a></li>
+      <li><a href="#parte-5">Parte 5 - O Clean Architecture (arquitetura limpa)</a> <span class=legenda-nav>proposta</span></li>
+    </ul></nav>
+    <div class="placar" id="placar"></div>
+  </header>
+
+  <!-- ===================== PAINEL DOS TEMAS ===================== -->
+  <div class="bloco-titulo"><span class="rotulo">visão geral</span><h2>Os 11 temas</h2>
+    <p class="lede">Cada cartão mostra quantos arquivos o tema tem, o peso em KB, a minha sugestão e quanto você já decidiu: <span class="ok">verde</span> é manter, <span class="ruim">vermelho</span> é apagar, cinza é sem decisão. Clique para abrir o tema.</p></div>
+  <div class="resumo-temas" id="resumo-temas"></div>
+
+  <!-- ===================== 1. MAPA ===================== -->
+  <div class="bloco-titulo" id="parte-1"><span class="rotulo">parte 1</span><h2>O mapa: quem depende de quem</h2>
+    <p class="lede">Cada coluna é um tema e cada retângulo é um arquivo. Passe o mouse para ver as ligações de um arquivo, ou clique para fixá-lo e abrir a ficha. Clique no fundo de uma coluna para ver como aquele tema se liga aos outros. Uma linha <span class="ruim">vermelha e grossa</span> é uma quebra: você marcou para apagar um arquivo de que outro, mantido, depende.</p></div>
+  <div class="cartao">
+    <div class="filtros" id="filtros"></div>
+    <div class="caixa-mapa"><svg id="mapa" role="img" aria-label="Grafo de dependências dos 137 arquivos"></svg></div>
+    <div class="info" id="info"><p class="legenda" style="margin:0;color:var(--tinta-2)">Clique num arquivo para ver a ficha dele.</p></div>
+  </div>
+  <div class="cartao conflitos" id="conflitos"></div>
+
+  <!-- ===================== 2. TEMAS ===================== -->
+  <div class="bloco-titulo" id="parte-2"><span class="rotulo">parte 2</span><h2>A decisão, tema por tema</h2></div>
+  <div id="temas" style="display:flex;flex-direction:column;gap:12px"></div>
+
+  <!-- ===================== 3. DADOS DE NEGÓCIO ===================== -->
+  <div class="bloco-titulo" id="parte-3"><span class="rotulo">parte 3</span><h2>Dados de negócio guardados nos arquivos</h2>
+    <p class="lede">Dado de negócio, aqui, é informação sobre o mercado ou uma decisão de pesquisa que mora num arquivo e não é código: listas de papéis, setores, parâmetros travados antes de um teste, números de resultado. A suposição era de que não havia nenhum. Há seis lugares.</p></div>
+  <div class="cartao"><div class="caixa-tabela"><table class="t-larga" id="t-dados"></table></div></div>
+
+  <!-- ===================== 4. BIBLIOTECAS ===================== -->
+  <div class="bloco-titulo" id="parte-4"><span class="rotulo">parte 4</span><h2>As bibliotecas, arquivo por arquivo</h2>
+    <p class="lede">As bibliotecas de fora da linguagem que o código importa. A coluna da direita muda com as suas decisões: quando todos os arquivos que importam uma biblioteca forem marcados para apagar, ela fica sem uso.</p></div>
+  <div class="cartao"><div class="caixa-tabela"><table class="t-larga" id="t-libs"></table></div>
+    <p class="legenda" style="font-size:.86rem;color:var(--tinta-2)">O <span class="mono">requirements.txt</span> tem 51 linhas. As 12 acima são as que o código usa direto. As outras 39 chegam como dependência delas: o patsy vem pelo statsmodels, o peewee e o websockets vêm pelo yfinance. Uma exceção, o <span class="mono">pypdf</span>, nenhum arquivo importa e nenhuma biblioteca pede.</p>
+  </div>
+  <div class="cartao">
+    <span class="rotulo">a sua pergunta</span>
+    <h3 style="font:650 1.15rem var(--serif);margin:0">Se apagarmos um roteiro e a biblioteca dele, perdemos o histórico de execução?</h3>
+    <div class="resposta-box">
+      <p><b>O código não se perde. A saída das execuções, sim, e essa já está perdida hoje.</b></p>
+      <ol>
+        <li><b>O código e as versões ficam no git.</b> Cada commit guarda o roteiro e o <code>requirements.txt</code> daquele dia, com as versões travadas por <code>==</code>. Para refazer, recupere os dois do commit anterior ao que apagou (<code>git checkout &lt;commit&gt;^ -- arquivo requirements.txt</code>) e instale num ambiente separado.</li>
+        <li><b>O que se perde são as planilhas de resultado.</b> Elas vão para <code>src/output/</code>, que o git ignora e que você esvazia de tempos em tempos. Isso independe de apagar roteiro: os números só sobrevivem no <code>PLAN.md</code>.</li>
+        <li><b>O risco que sobra é externo.</b> Uma versão antiga pode não instalar num Python novo, e o yfinance muda o formato dos dados de tempos em tempos. Por isso, refazer um achado daqui a dois anos pode falhar mesmo com o código em mãos.</li>
+        <li><b>Um ponto frágil deste repositório:</b> o <code>uv.lock</code> está vazio, então quem trava as versões é o <code>requirements.txt</code>. Se um dia ele for trocado por um <code>pyproject.toml</code> sem versões, o histórico continua no git, mas o ambiente de hoje deixa de estar descrito no arquivo vivo.</li>
+      </ol>
+      <p><b>O que a skill faria:</b> ao apagar, registrar no <code>PLAN.md</code> o identificador do commit, a lista de arquivos e as bibliotecas que ficaram sem uso. Assim, “como refazer o achado Q” vira uma linha, e não uma busca no histórico.</p>
+    </div>
+  </div>
+
+  <!-- ===================== 5. CLEAN ARCHITECTURE ===================== -->
+  <div class="bloco-titulo" id="parte-5"><span class="rotulo">parte 5 · proposta</span><h2>O Clean Architecture (arquitetura limpa)</h2>
+    <p class="lede">As quatro primeiras partes perguntam o que fica e o que sai. Esta perguntaria se o que fica está no lugar certo. Ela ainda não tem botões nem entra na resposta do rodapé: mostra as perguntas que faria, com um exemplo real de cada uma, lido no código em 29/11/2026.</p></div>
+  <div class="cartao"><div class="caixa-tabela"><table class="t-larga"><thead><tr><th>pergunta</th><th>a regra</th><th>exemplo neste projeto</th></tr></thead><tbody><tr><td><b>A dependência aponta para dentro?</b></td><td>Regra de negócio não importa o que é de fora: rede, planilha, gráfico. O de fora é que importa a regra.</td><td>O <code>sweep_decis.py</code> guarda o cálculo dos episódios e, no mesmo arquivo, importa o matplotlib. Quem quer só o cálculo, como a faixa extrema, carrega o gráfico junto.</td></tr><tr><td><b>Cada arquivo tem um papel só?</b></td><td>Baixar dados, calcular e gravar são três papéis.</td><td>Dez módulos chamam <code>load_prices</code>, calculam e gravam planilha no mesmo arquivo. O acerto parcial: só o <code>data.py</code> conhece o yfinance.</td></tr><tr><td><b>Alguém usa a parte interna do outro?</b></td><td>Nome que começa com sublinhado é assunto interno do arquivo.</td><td>O <code>faixa_extrema.py</code> e o <code>setores_v4.py</code> importam <code>_commit_atual</code> e <code>_arvore_suja</code> do <code>exporta_setups.py</code>, que atende uma tela descontinuada.</td></tr><tr><td><b>Onde moram os endereços de fora?</b></td><td>Caminhos de pasta e de planilha ficam num lugar só.</td><td>A pasta do repositório irmão está escrita em três arquivos: <code>exporta_setups.py</code>, <code>faixa_extrema.py</code> e <code>setores_v4.py</code>.</td></tr></tbody></table></div></div>
+</div>
+
+<div class="barra">
+  <div class="barra-dentro">
+    <div class="barra-linha">
+      <span class="rotulo">resposta para colar no chat</span>
+      <span style="display:flex;gap:10px;align-items:center"><span class="estado-copia" id="estado-copia"></span><button class="btn copiar" id="copiar">Copiar resposta</button></span>
+    </div>
+    <pre id="saida" tabindex="0"></pre>
+  </div>
+</div>
+
+<script>
+const DADOS = {"temas": [{"id": "vivo", "t": "O código das telas no ar (v3 e v4)", "r": "A cadeia que a v3 e a v4 usam, com os testes. Inclui três módulos com nome de linha superada (sweep_decis, rank_protecao e exporta_setups): o faixa_extrema.py importa os três.", "a": "Apagar qualquer um destes quebra a exportação da v3 ou da v4.", "f": [{"c": "src/robusta_ml/__init__.py", "dt": "10/08", "kb": 0.3, "d": "Marca a pasta como pacote.", "s": "manter", "i": "ninguém", "l": []}, {"c": "src/robusta_ml/config.py", "dt": "11/11", "kb": 20.0, "d": "Todos os parâmetros ajustáveis.", "s": "manter", "i": "quase todos (11 módulos)", "l": []}, {"c": "src/robusta_ml/data.py", "dt": "10/08", "kb": 2.8, "d": "O único módulo que baixa preços.", "s": "manter", "i": "extremos, faixa_extrema, mlp_compare, permutacao, rank_protecao, run_mma_ml, setores_v4, setup_por_papel, sweep_decis, sweep_windows", "l": ["pandas", "yfinance"]}, {"c": "src/robusta_ml/exporta_setups.py", "dt": "13/10", "kb": 12.8, "d": "Exportava a v2, descontinuada; a v3 e a v4 ainda importam funções dele.", "s": "manter", "i": "faixa_extrema, setores_v4", "l": ["pandas"]}, {"c": "src/robusta_ml/extremos.py", "dt": "13/10", "kb": 43.7, "d": "Estudo das caudas (achado L): cortes do treino, episódios.", "s": "manter", "i": "faixa_extrema, permutacao, rank_protecao, sweep_decis, triagem", "l": ["matplotlib", "numpy", "openpyxl", "pandas", "scipy"]}, {"c": "src/robusta_ml/faixa_extrema.py", "dt": "11/11", "kb": 18.5, "d": "A medida da v3 no ar.", "s": "manter", "i": "setores_v4", "l": ["numpy", "pandas", "tqdm"]}, {"c": "src/robusta_ml/features_mma.py", "dt": "13/10", "kb": 8.0, "d": "As colunas da média móvel.", "s": "manter", "i": "extremos, faixa_extrema, mlp_compare, permutacao, rank_protecao, run_mma_ml, sweep_decis, sweep_windows, triagem", "l": ["pandas"]}, {"c": "src/robusta_ml/ml_model.py", "dt": "12/08", "kb": 8.1, "d": "Divisão temporal, mínimos quadrados e avaliação.", "s": "manter", "i": "extremos, mlp_compare, run_mma_ml, sweep_decis, sweep_windows, triagem", "l": ["numpy", "pandas", "scikit-learn", "statsmodels"]}, {"c": "src/robusta_ml/qualidade_dados.py", "dt": "13/10", "kb": 11.9, "d": "Peneira de qualidade dos preços.", "s": "manter", "i": "faixa_extrema, permutacao, rank_protecao, setores_v4, setup_por_papel", "l": ["numpy", "pandas"]}, {"c": "src/robusta_ml/rank_protecao.py", "dt": "13/10", "kb": 39.2, "d": "Ranking de proteção dos 70 papéis e cortes.", "s": "manter", "i": "faixa_extrema", "l": ["numpy", "openpyxl", "pandas", "tqdm"]}, {"c": "src/robusta_ml/setores_v4.py", "dt": "11/11", "kb": 9.0, "d": "A medida da v4 no ar.", "s": "manter", "i": "ninguém", "l": ["pandas", "tqdm"]}, {"c": "src/robusta_ml/sweep_decis.py", "dt": "13/10", "kb": 41.9, "d": "Gradiente por decil e ferramentas da proteção.", "s": "manter", "i": "faixa_extrema, permutacao, rank_protecao, setup_por_papel", "l": ["matplotlib", "numpy", "openpyxl", "pandas", "scipy"]}, {"c": "src/robusta_ml/target.py", "dt": "13/10", "kb": 2.1, "d": "Retornos futuros por horizonte.", "s": "manter", "i": "extremos, faixa_extrema, mlp_compare, permutacao, run_mma_ml, sweep_decis, sweep_windows, triagem", "l": ["pandas"]}, {"c": "tests/test_config.py", "dt": "13/08", "kb": 1.2, "d": "Testes de config.py.", "s": "manter", "i": "", "l": []}, {"c": "tests/test_data.py", "dt": "10/08", "kb": 0.6, "d": "Testes de data.py.", "s": "manter", "i": "", "l": ["pandas"]}, {"c": "tests/test_exporta_setups.py", "dt": "13/10", "kb": 4.6, "d": "Testes de exporta_setups.py.", "s": "manter", "i": "", "l": ["pandas", "pytest"]}, {"c": "tests/test_extremos.py", "dt": "22/08", "kb": 11.3, "d": "Testes de extremos.py.", "s": "manter", "i": "", "l": ["numpy", "pandas", "pytest"]}, {"c": "tests/test_faixa_extrema.py", "dt": "11/11", "kb": 5.1, "d": "Testes de faixa_extrema.py.", "s": "manter", "i": "", "l": ["numpy", "pandas", "pytest"]}, {"c": "tests/test_features_mma.py", "dt": "13/10", "kb": 4.7, "d": "Testes de features_mma.py.", "s": "manter", "i": "", "l": ["numpy", "pandas"]}, {"c": "tests/test_ml_model.py", "dt": "12/08", "kb": 3.7, "d": "Testes de ml_model.py.", "s": "manter", "i": "", "l": ["numpy", "pandas"]}, {"c": "tests/test_qualidade_dados.py", "dt": "13/10", "kb": 8.9, "d": "Testes de qualidade_dados.py.", "s": "manter", "i": "", "l": ["numpy", "pandas"]}, {"c": "tests/test_rank_protecao.py", "dt": "13/10", "kb": 17.0, "d": "Testes de rank_protecao.py.", "s": "manter", "i": "", "l": ["numpy", "pandas", "pytest"]}, {"c": "tests/test_setores_v4.py", "dt": "11/11", "kb": 1.4, "d": "Testes de setores_v4.py.", "s": "manter", "i": "", "l": []}, {"c": "tests/test_sweep_decis.py", "dt": "30/08", "kb": 18.2, "d": "Testes de sweep_decis.py.", "s": "manter", "i": "", "l": ["numpy", "pandas"]}, {"c": "tests/test_target.py", "dt": "10/08", "kb": 0.4, "d": "Testes de target.py.", "s": "manter", "i": "", "l": ["numpy", "pandas"]}]}, {"id": "mq", "t": "A linha dos mínimos quadrados, de agosto", "r": "Regressão com as colunas da média móvel, rede neural, faixas supervisionadas, varredura de janelas. Veredito registrado no PLAN.md: a média móvel sozinha não cria vantagem.", "a": "Só se importam entre si. O ml_model.py, que eles usam, ficou no grupo das telas porque o extremos.py também o importa.", "f": [{"c": "src/robusta_ml/binning.py", "dt": "13/08", "kb": 6.7, "d": "Faixas supervisionadas; decoravam o treino.", "s": "apagar", "i": "run_mma_ml", "l": ["numpy", "pandas", "scikit-learn"]}, {"c": "src/robusta_ml/collinearity.py", "dt": "10/08", "kb": 7.5, "d": "Poda por variância e por fator de inflação da variância.", "s": "apagar", "i": "mlp_compare, run_mma_ml", "l": ["numpy", "pandas", "statsmodels"]}, {"c": "src/robusta_ml/mlp_compare.py", "dt": "22/08", "kb": 11.8, "d": "Rede neural contra mínimos quadrados: a rede é pior.", "s": "apagar", "i": "ninguém", "l": ["numpy", "openpyxl", "pandas", "scikit-learn"]}, {"c": "src/robusta_ml/run_mma_ml.py", "dt": "22/08", "kb": 27.4, "d": "Orquestra a linha dos mínimos quadrados.", "s": "apagar", "i": "sweep_windows", "l": ["numpy", "openpyxl", "pandas"]}, {"c": "src/robusta_ml/sweep_windows.py", "dt": "22/08", "kb": 14.7, "d": "Janelas de 3 a 200: nenhuma escapa do zero.", "s": "apagar", "i": "ninguém", "l": ["matplotlib", "numpy", "openpyxl", "pandas", "scikit-learn"]}, {"c": "src/robusta_ml/viz.py", "dt": "12/08", "kb": 4.1, "d": "Árvore substituta e o desenho dela.", "s": "apagar", "i": "run_mma_ml, sweep_windows", "l": ["graphviz", "matplotlib", "scikit-learn"]}, {"c": "tests/test_binning.py", "dt": "13/08", "kb": 2.6, "d": "Testes de binning.py.", "s": "apagar", "i": "", "l": ["numpy", "pandas"]}, {"c": "tests/test_collinearity.py", "dt": "10/08", "kb": 2.5, "d": "Testes de collinearity.py.", "s": "apagar", "i": "", "l": ["numpy", "pandas"]}, {"c": "tests/test_mlp_compare.py", "dt": "22/08", "kb": 2.5, "d": "Testes de mlp_compare.py.", "s": "apagar", "i": "", "l": ["numpy", "pandas"]}, {"c": "tests/test_run_mma_ml.py", "dt": "22/08", "kb": 3.5, "d": "Testes de run_mma_ml.py.", "s": "apagar", "i": "", "l": ["numpy", "pandas"]}, {"c": "tests/test_sweep_windows.py", "dt": "22/08", "kb": 2.1, "d": "Testes de sweep_windows.py.", "s": "apagar", "i": "", "l": ["numpy", "pandas"]}, {"c": "tests/test_viz.py", "dt": "12/08", "kb": 1.0, "d": "Testes de viz.py.", "s": "apagar", "i": "", "l": ["numpy", "pandas"]}]}, {"id": "prot", "t": "A proteção por episódio, fora da tela", "r": "A busca do setup por papel (achado N), o teste de permutação (achado Q) e a triagem dos 70 papéis. Os números foram superados pelo achado W (a proteção por episódio é, em boa parte, efeito da forma de contar; planning/PLAN.md, seção “Achado W”).", "a": "Nenhuma tela importa estes três. Os resultados estão escritos no PLAN.md; refazer os achados exigiria recuperar o código do histórico do git.", "f": [{"c": "src/robusta_ml/permutacao.py", "dt": "13/10", "kb": 30.2, "d": "Teste de permutação (achado Q).", "s": "apagar", "i": "ninguém", "l": ["matplotlib", "numpy", "openpyxl", "pandas"]}, {"c": "src/robusta_ml/setup_por_papel.py", "dt": "13/10", "kb": 29.6, "d": "Busca do setup por papel (achado N).", "s": "apagar", "i": "ninguém", "l": ["matplotlib", "openpyxl", "pandas"]}, {"c": "src/robusta_ml/triagem.py", "dt": "22/08", "kb": 8.3, "d": "Peneira e perfil das duas caudas nos 70 papéis.", "s": "apagar", "i": "ninguém", "l": ["numpy", "pandas", "scipy"]}, {"c": "tests/test_permutacao.py", "dt": "30/08", "kb": 10.0, "d": "Testes de permutacao.py.", "s": "apagar", "i": "", "l": ["numpy", "pandas", "pytest"]}, {"c": "tests/test_triagem.py", "dt": "22/08", "kb": 3.1, "d": "Testes de triagem.py.", "s": "apagar", "i": "", "l": ["numpy", "pandas"]}]}, {"id": "guias", "t": "Os documentos-guia", "r": "O que orienta o trabalho hoje.", "a": "", "f": [{"c": "CLAUDE.md", "dt": "26/11", "kb": 31.6, "d": "Instruções do projeto para o Claude.", "s": "manter", "i": "", "l": []}, {"c": "planning/BEHAVIORAL_GUIDELINES.md", "dt": "29/06", "kb": 2.5, "d": "Regras de comportamento do trabalho.", "s": "manter", "i": "", "l": []}, {"c": "planning/LEITURA_HUMANA_ROBUSTA.md", "dt": "26/11", "kb": 8.6, "d": "Mapa de achados e o ritmo do projeto.", "s": "manter", "i": "", "l": []}, {"c": "planning/PLAN.md", "dt": "26/11", "kb": 229.0, "d": "Fonte da verdade: decisões, achados e testes. 234 KB, o maior custo de leitura.", "s": "manter", "i": "", "l": []}, {"c": "planning/PROJECT_BUILDING.md", "dt": "09/08", "kb": 4.8, "d": "Sua lista do que construir; só leitura.", "s": "manter", "i": "", "l": []}, {"c": "planning/PROMPT_COMPANION_HTML.md", "dt": "22/08", "kb": 3.0, "d": "O prompt do primeiro companion; origem desta skill.", "s": "manter", "i": "", "l": []}, {"c": "planning/REGRAS_DE_ESCRITA.md", "dt": "26/11", "kb": 11.2, "d": "Sem abreviações; o glossário.", "s": "manter", "i": "", "l": []}, {"c": "planning/html/IDEIAS_MMA_EXTREMOS.html", "dt": "22/08", "kb": 34.0, "d": "As cinco ideias que deram origem ao extremos.py; citado no código.", "s": "manter", "i": "", "l": []}]}, {"id": "agosto", "t": "Desenho e revisão crítica de agosto", "r": "Cada documento existe em .md e em .html, com o mesmo conteúdo. O CLAUDE.md cita o .md.", "a": "", "f": [{"c": "planning/2026-08-10-mma-ml-design.html", "dt": "10/08", "kb": 22.6, "d": "O mesmo desenho, em versão de leitura.", "s": "apagar", "i": "", "l": []}, {"c": "planning/2026-08-10-mma-ml-design.md", "dt": "10/08", "kb": 10.8, "d": "Desenho do modelo de aprendizado de máquina.", "s": "manter", "i": "", "l": []}, {"c": "planning/ADVERSARIAL_REVIEW.html", "dt": "09/08", "kb": 26.8, "d": "A mesma revisão, em versão de leitura.", "s": "apagar", "i": "", "l": []}, {"c": "planning/ADVERSARIAL_REVIEW.md", "dt": "09/08", "kb": 16.5, "d": "A revisão crítica que guia o rebuild; citada no CLAUDE.md.", "s": "manter", "i": "", "l": []}]}, {"id": "encerrados", "t": "Planos encerrados do rebuild nº 1", "r": "Junho e julho de 2026. Terminaram; o CLAUDE.md cita a pasta como histórico.", "a": "Apagar aqui não perde nada: o histórico do git guarda cada versão.", "f": [{"c": "planning/finished.read_only/2026-06-29-robusta-rebuild-design.md", "dt": "10/08", "kb": 13.4, "d": "Desenho do rebuild nº 1.", "s": "apagar", "i": "", "l": []}, {"c": "planning/finished.read_only/2026-06-29-robusta-rebuild-plan.md", "dt": "10/08", "kb": 55.5, "d": "Plano de implementação do rebuild nº 1.", "s": "apagar", "i": "", "l": []}, {"c": "planning/finished.read_only/2026-07-01-multi-indicator-design.md", "dt": "10/08", "kb": 10.7, "d": "Desenho da fase de vários indicadores.", "s": "apagar", "i": "", "l": []}, {"c": "planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "dt": "10/08", "kb": 136.4, "d": "Plano da fase de vários indicadores (140 KB).", "s": "apagar", "i": "", "l": []}, {"c": "planning/finished.read_only/REVISAO_WEB_INDICARDORES.md", "dt": "10/08", "kb": 11.8, "d": "Revisão na web de indicadores que faltava testar.", "s": "apagar", "i": "", "l": []}, {"c": "planning/finished.read_only/TESTES.md", "dt": "10/08", "kb": 26.7, "d": "Registro dos testes do rebuild nº 1.", "s": "apagar", "i": "", "l": []}, {"c": "planning/finished.read_only/conclusoes_iniciais.md", "dt": "10/08", "kb": 6.9, "d": "Conclusões do rebuild nº 1.", "s": "apagar", "i": "", "l": []}, {"c": "planning/finished.read_only/fase3-plan-explainer.html", "dt": "10/08", "kb": 44.7, "d": "Explicação do plano da fase 3.", "s": "apagar", "i": "", "l": []}, {"c": "planning/finished.read_only/revisao-web-indicadores.html", "dt": "10/08", "kb": 26.9, "d": "A revisão na web, em versão de leitura.", "s": "apagar", "i": "", "l": []}]}, {"id": "legado", "t": "O rebuild nº 1, arquivado", "r": "O pacote robusta, os 19 testes e a lista de papéis.", "a": "Regra do projeto: nunca editar esta pasta. Apagar também é editar, então a decisão é sua; a sugestão segue a regra.", "f": [{"c": "scripts legados/src/entrada/tickers_liquidos.xlsx", "dt": "13/10", "kb": 9.8, "d": "Lista dos 100 papéis líquidos; as telas copiam dela.", "s": "manter", "i": "", "l": []}, {"c": "scripts legados/src/robusta/__init__.py", "dt": "10/08", "kb": 0.1, "d": "Pacote robusta do rebuild nº 1: __init__.", "s": "manter", "i": "", "l": []}, {"c": "scripts legados/src/robusta/config.py", "dt": "10/08", "kb": 4.3, "d": "Pacote robusta do rebuild nº 1: config.", "s": "manter", "i": "", "l": []}, {"c": "scripts legados/src/robusta/data.py", "dt": "10/08", "kb": 3.5, "d": "Pacote robusta do rebuild nº 1: data.", "s": "manter", "i": "", "l": ["pandas", "yfinance"]}, {"c": "scripts legados/src/robusta/indicators/__init__.py", "dt": "10/08", "kb": 0.1, "d": "Estrutura dos indicadores.", "s": "manter", "i": "", "l": []}, {"c": "scripts legados/src/robusta/indicators/alto_volume.py", "dt": "10/08", "kb": 5.5, "d": "Indicador do rebuild nº 1.", "s": "manter", "i": "", "l": ["pandas"]}, {"c": "scripts legados/src/robusta/indicators/base.py", "dt": "10/08", "kb": 1.1, "d": "Estrutura dos indicadores.", "s": "manter", "i": "", "l": ["pandas"]}, {"c": "scripts legados/src/robusta/indicators/bollinger.py", "dt": "10/08", "kb": 3.9, "d": "Indicador do rebuild nº 1.", "s": "manter", "i": "", "l": ["pandas"]}, {"c": "scripts legados/src/robusta/indicators/donchian.py", "dt": "10/08", "kb": 3.5, "d": "Indicador do rebuild nº 1.", "s": "manter", "i": "", "l": ["pandas"]}, {"c": "scripts legados/src/robusta/indicators/exaustao_atr.py", "dt": "10/08", "kb": 6.2, "d": "Indicador do rebuild nº 1.", "s": "manter", "i": "", "l": ["pandas"]}, {"c": "scripts legados/src/robusta/indicators/macd.py", "dt": "10/08", "kb": 4.2, "d": "Indicador do rebuild nº 1.", "s": "manter", "i": "", "l": ["pandas"]}, {"c": "scripts legados/src/robusta/indicators/mma.py", "dt": "10/08", "kb": 4.2, "d": "Especificação que o features_mma.py de hoje reproduz.", "s": "manter", "i": "", "l": ["pandas"]}, {"c": "scripts legados/src/robusta/indicators/mme.py", "dt": "10/08", "kb": 3.7, "d": "Indicador do rebuild nº 1.", "s": "manter", "i": "", "l": ["pandas"]}, {"c": "scripts legados/src/robusta/indicators/obv.py", "dt": "10/08", "kb": 4.1, "d": "Indicador do rebuild nº 1.", "s": "manter", "i": "", "l": ["numpy", "pandas"]}, {"c": "scripts legados/src/robusta/indicators/rsi.py", "dt": "10/08", "kb": 4.1, "d": "Indicador do rebuild nº 1.", "s": "manter", "i": "", "l": ["pandas"]}, {"c": "scripts legados/src/robusta/indicators/vwap.py", "dt": "10/08", "kb": 3.8, "d": "Indicador do rebuild nº 1.", "s": "manter", "i": "", "l": ["pandas"]}, {"c": "scripts legados/src/robusta/modeling.py", "dt": "10/08", "kb": 10.5, "d": "Pacote robusta do rebuild nº 1: modeling.", "s": "manter", "i": "", "l": ["numpy", "pandas", "scipy", "statsmodels"]}, {"c": "scripts legados/src/robusta/run_all.py", "dt": "10/08", "kb": 11.8, "d": "Pacote robusta do rebuild nº 1: run_all.", "s": "manter", "i": "", "l": ["openpyxl", "pandas"]}, {"c": "scripts legados/src/robusta/runner.py", "dt": "10/08", "kb": 8.1, "d": "Pacote robusta do rebuild nº 1: runner.", "s": "manter", "i": "", "l": ["openpyxl", "pandas"]}, {"c": "scripts legados/src/robusta/sweep.py", "dt": "10/08", "kb": 3.6, "d": "Pacote robusta do rebuild nº 1: sweep.", "s": "manter", "i": "", "l": ["pandas"]}, {"c": "scripts legados/src/robusta/target.py", "dt": "10/08", "kb": 1.8, "d": "Pacote robusta do rebuild nº 1: target.", "s": "manter", "i": "", "l": ["pandas"]}, {"c": "scripts legados/tests/conftest.py", "dt": "10/08", "kb": 3.9, "d": "Testes de conftest no rebuild nº 1.", "s": "manter", "i": "", "l": ["numpy", "pandas", "pytest"]}, {"c": "scripts legados/tests/test_alto_volume.py", "dt": "10/08", "kb": 8.9, "d": "Testes de alto_volume no rebuild nº 1.", "s": "manter", "i": "", "l": ["pandas"]}, {"c": "scripts legados/tests/test_bollinger.py", "dt": "10/08", "kb": 6.4, "d": "Testes de bollinger no rebuild nº 1.", "s": "manter", "i": "", "l": ["pandas"]}, {"c": "scripts legados/tests/test_config.py", "dt": "10/08", "kb": 4.9, "d": "Testes de config no rebuild nº 1.", "s": "manter", "i": "", "l": []}, {"c": "scripts legados/tests/test_data.py", "dt": "10/08", "kb": 3.4, "d": "Testes de data no rebuild nº 1.", "s": "manter", "i": "", "l": ["pandas", "pytest"]}, {"c": "scripts legados/tests/test_donchian.py", "dt": "10/08", "kb": 6.1, "d": "Testes de donchian no rebuild nº 1.", "s": "manter", "i": "", "l": ["pandas"]}, {"c": "scripts legados/tests/test_exaustao_atr.py", "dt": "10/08", "kb": 9.5, "d": "Testes de exaustao_atr no rebuild nº 1.", "s": "manter", "i": "", "l": ["pandas"]}, {"c": "scripts legados/tests/test_fixtures.py", "dt": "10/08", "kb": 0.8, "d": "Testes de fixtures no rebuild nº 1.", "s": "manter", "i": "", "l": []}, {"c": "scripts legados/tests/test_macd.py", "dt": "10/08", "kb": 6.7, "d": "Testes de macd no rebuild nº 1.", "s": "manter", "i": "", "l": ["numpy", "pandas"]}, {"c": "scripts legados/tests/test_mma.py", "dt": "10/08", "kb": 9.8, "d": "Testes de mma no rebuild nº 1.", "s": "manter", "i": "", "l": ["pandas"]}, {"c": "scripts legados/tests/test_mme.py", "dt": "10/08", "kb": 6.5, "d": "Testes de mme no rebuild nº 1.", "s": "manter", "i": "", "l": ["pandas"]}, {"c": "scripts legados/tests/test_modeling.py", "dt": "10/08", "kb": 10.9, "d": "Testes de modeling no rebuild nº 1.", "s": "manter", "i": "", "l": ["numpy", "pandas", "statsmodels"]}, {"c": "scripts legados/tests/test_obv.py", "dt": "10/08", "kb": 6.4, "d": "Testes de obv no rebuild nº 1.", "s": "manter", "i": "", "l": ["pandas"]}, {"c": "scripts legados/tests/test_rsi.py", "dt": "10/08", "kb": 6.3, "d": "Testes de rsi no rebuild nº 1.", "s": "manter", "i": "", "l": ["numpy", "pandas"]}, {"c": "scripts legados/tests/test_run_all.py", "dt": "10/08", "kb": 4.8, "d": "Testes de run_all no rebuild nº 1.", "s": "manter", "i": "", "l": ["pandas"]}, {"c": "scripts legados/tests/test_runner.py", "dt": "10/08", "kb": 3.1, "d": "Testes de runner no rebuild nº 1.", "s": "manter", "i": "", "l": ["pandas"]}, {"c": "scripts legados/tests/test_smoke.py", "dt": "10/08", "kb": 1.7, "d": "Testes de smoke no rebuild nº 1.", "s": "manter", "i": "", "l": ["pandas"]}, {"c": "scripts legados/tests/test_sweep.py", "dt": "10/08", "kb": 6.2, "d": "Testes de sweep no rebuild nº 1.", "s": "manter", "i": "", "l": []}, {"c": "scripts legados/tests/test_target.py", "dt": "10/08", "kb": 4.0, "d": "Testes de target no rebuild nº 1.", "s": "manter", "i": "", "l": ["pandas"]}, {"c": "scripts legados/tests/test_vwap.py", "dt": "10/08", "kb": 6.0, "d": "Testes de vwap no rebuild nº 1.", "s": "manter", "i": "", "l": ["pandas"]}]}, {"id": "tese", "t": "Páginas de outra pesquisa", "r": "Cinco páginas de planning/html/ falam da tese de citogenética, não do ROBUSTA.", "a": "Antes de apagar, confira se existem no repositório da tese.", "f": [{"c": "planning/html/ANALISE_POSSIVEL.html", "dt": "22/08", "kb": 59.3, "d": "O que sobra de analisável na tese.", "s": "apagar", "i": "", "l": []}, {"c": "planning/html/COMPARATIVO_CURY.html", "dt": "22/08", "kb": 38.3, "d": "Comparativo com Cury e colegas.", "s": "apagar", "i": "", "l": []}, {"c": "planning/html/DESIGN_ANALISE.html", "dt": "22/08", "kb": 60.9, "d": "Revisão do desenho da análise citogenética.", "s": "apagar", "i": "", "l": []}, {"c": "planning/html/ENTREGA_PIPELINE.html", "dt": "22/08", "kb": 51.8, "d": "O que a pipeline da tese entrega.", "s": "apagar", "i": "", "l": []}, {"c": "planning/html/RESPOSTA_REVISAO.html", "dt": "22/08", "kb": 41.0, "d": "Resposta a uma revisão da tese.", "s": "apagar", "i": "", "l": []}]}, {"id": "galeria", "t": "Galeria de exemplos de HTML", "r": "Cópia do repositório público “The unreasonable effectiveness of HTML”. Nada do ROBUSTA depende dela.", "a": "Se quiser os modelos à mão, o lugar é o modelo_novos_projetos.", "f": [{"c": "minhas_notas/html-effectiveness/01-exploration-code-approaches.html", "dt": "29/06", "kb": 14.6, "d": "Modelo de exemplo: exploration code approaches.", "s": "apagar", "i": "", "l": []}, {"c": "minhas_notas/html-effectiveness/02-exploration-visual-designs.html", "dt": "29/06", "kb": 14.1, "d": "Modelo de exemplo: exploration visual designs.", "s": "apagar", "i": "", "l": []}, {"c": "minhas_notas/html-effectiveness/03-code-review-pr.html", "dt": "29/06", "kb": 26.2, "d": "Modelo de exemplo: code review pr.", "s": "apagar", "i": "", "l": []}, {"c": "minhas_notas/html-effectiveness/04-code-understanding.html", "dt": "29/06", "kb": 17.9, "d": "Modelo de exemplo: code understanding.", "s": "apagar", "i": "", "l": []}, {"c": "minhas_notas/html-effectiveness/05-design-system.html", "dt": "29/06", "kb": 18.3, "d": "Modelo de exemplo: design system.", "s": "apagar", "i": "", "l": []}, {"c": "minhas_notas/html-effectiveness/06-component-variants.html", "dt": "29/06", "kb": 16.8, "d": "Modelo de exemplo: component variants.", "s": "apagar", "i": "", "l": []}, {"c": "minhas_notas/html-effectiveness/07-prototype-animation.html", "dt": "29/06", "kb": 12.6, "d": "Modelo de exemplo: prototype animation.", "s": "apagar", "i": "", "l": []}, {"c": "minhas_notas/html-effectiveness/08-prototype-interaction.html", "dt": "29/06", "kb": 10.9, "d": "Modelo de exemplo: prototype interaction.", "s": "apagar", "i": "", "l": []}, {"c": "minhas_notas/html-effectiveness/09-slide-deck.html", "dt": "29/06", "kb": 16.7, "d": "Modelo de exemplo: slide deck.", "s": "apagar", "i": "", "l": []}, {"c": "minhas_notas/html-effectiveness/10-svg-illustrations.html", "dt": "29/06", "kb": 18.4, "d": "Modelo de exemplo: svg illustrations.", "s": "apagar", "i": "", "l": []}, {"c": "minhas_notas/html-effectiveness/11-status-report.html", "dt": "29/06", "kb": 16.5, "d": "Modelo de exemplo: status report.", "s": "apagar", "i": "", "l": []}, {"c": "minhas_notas/html-effectiveness/12-incident-report.html", "dt": "29/06", "kb": 15.7, "d": "Modelo de exemplo: incident report.", "s": "apagar", "i": "", "l": []}, {"c": "minhas_notas/html-effectiveness/13-flowchart-diagram.html", "dt": "29/06", "kb": 15.3, "d": "Modelo de exemplo: flowchart diagram.", "s": "apagar", "i": "", "l": []}, {"c": "minhas_notas/html-effectiveness/14-research-feature-explainer.html", "dt": "29/06", "kb": 12.4, "d": "Modelo de exemplo: research feature explainer.", "s": "apagar", "i": "", "l": []}, {"c": "minhas_notas/html-effectiveness/15-research-concept-explainer.html", "dt": "29/06", "kb": 13.6, "d": "Modelo de exemplo: research concept explainer.", "s": "apagar", "i": "", "l": []}, {"c": "minhas_notas/html-effectiveness/16-implementation-plan.html", "dt": "29/06", "kb": 28.6, "d": "Modelo de exemplo: implementation plan.", "s": "apagar", "i": "", "l": []}, {"c": "minhas_notas/html-effectiveness/17-pr-writeup.html", "dt": "29/06", "kb": 24.5, "d": "Modelo de exemplo: pr writeup.", "s": "apagar", "i": "", "l": []}, {"c": "minhas_notas/html-effectiveness/18-editor-triage-board.html", "dt": "29/06", "kb": 18.7, "d": "Modelo de exemplo: editor triage board.", "s": "apagar", "i": "", "l": []}, {"c": "minhas_notas/html-effectiveness/19-editor-feature-flags.html", "dt": "29/06", "kb": 19.1, "d": "Modelo de exemplo: editor feature flags.", "s": "apagar", "i": "", "l": []}, {"c": "minhas_notas/html-effectiveness/20-editor-prompt-tuner.html", "dt": "29/06", "kb": 21.4, "d": "Modelo de exemplo: editor prompt tuner.", "s": "apagar", "i": "", "l": []}, {"c": "minhas_notas/html-effectiveness/index.html", "dt": "29/06", "kb": 38.5, "d": "Índice da galeria.", "s": "apagar", "i": "", "l": []}]}, {"id": "notas", "t": "Notas pessoais", "r": "", "a": "", "f": [{"c": "minhas_notas/all_ticker_financial_indicators.xlsx", "dt": "13/10", "kb": 24.9, "d": "Indicadores financeiros de 22 papéis; citado no PLAN.md.", "s": "manter", "i": "", "l": []}, {"c": "minhas_notas/rede_neural_modelo_asap.py", "dt": "22/08", "kb": 10.5, "d": "Rede neural didática só com numpy (sono, exercício, felicidade).", "s": "manter", "i": "", "l": ["numpy"]}]}, {"id": "raiz", "t": "Configuração e avulsos da raiz", "r": "", "a": "As dependências reais estão no requirements.txt; o uv.lock não trava nada.", "f": [{"c": ".gitignore", "dt": "13/10", "kb": 0.6, "d": "O que o git ignora.", "s": "manter", "i": "", "l": []}, {"c": "claude resume.txt", "dt": "13/10", "kb": 0.3, "d": "Comandos para retomar esta sessão do Claude Code.", "s": "apagar", "i": "", "l": []}, {"c": "pyproject.toml", "dt": "29/06", "kb": 0.1, "d": "Configura o pytest: caminho src e pasta tests.", "s": "manter", "i": "", "l": []}, {"c": "requirements.txt", "dt": "23/08", "kb": 0.9, "d": "A lista real de dependências.", "s": "manter", "i": "", "l": []}, {"c": "uv.lock", "dt": "29/06", "kb": 0.1, "d": "Trava de dependências sem nenhum pacote dentro (52 bytes).", "s": "apagar", "i": "", "l": []}]}], "arestas": [["CLAUDE.md", "planning/2026-08-10-mma-ml-design.md", "cita"], ["CLAUDE.md", "planning/ADVERSARIAL_REVIEW.md", "cita"], ["CLAUDE.md", "planning/BEHAVIORAL_GUIDELINES.md", "cita"], ["CLAUDE.md", "planning/LEITURA_HUMANA_ROBUSTA.md", "cita"], ["CLAUDE.md", "planning/PLAN.md", "cita"], ["CLAUDE.md", "planning/PROJECT_BUILDING.md", "cita"], ["CLAUDE.md", "planning/REGRAS_DE_ESCRITA.md", "cita"], ["CLAUDE.md", "pyproject.toml", "cita"], ["CLAUDE.md", "requirements.txt", "cita"], ["CLAUDE.md", "scripts legados/src/entrada/tickers_liquidos.xlsx", "cita"], ["CLAUDE.md", "scripts legados/src/robusta/indicators/mma.py", "cita"], ["CLAUDE.md", "src/robusta_ml/binning.py", "cita"], ["CLAUDE.md", "src/robusta_ml/collinearity.py", "cita"], ["CLAUDE.md", "src/robusta_ml/config.py", "cita"], ["CLAUDE.md", "src/robusta_ml/exporta_setups.py", "cita"], ["CLAUDE.md", "src/robusta_ml/extremos.py", "cita"], ["CLAUDE.md", "src/robusta_ml/faixa_extrema.py", "cita"], ["CLAUDE.md", "src/robusta_ml/features_mma.py", "cita"], ["CLAUDE.md", "src/robusta_ml/ml_model.py", "cita"], ["CLAUDE.md", "src/robusta_ml/mlp_compare.py", "cita"], ["CLAUDE.md", "src/robusta_ml/permutacao.py", "cita"], ["CLAUDE.md", "src/robusta_ml/qualidade_dados.py", "cita"], ["CLAUDE.md", "src/robusta_ml/run_mma_ml.py", "cita"], ["CLAUDE.md", "src/robusta_ml/setores_v4.py", "cita"], ["CLAUDE.md", "src/robusta_ml/setup_por_papel.py", "cita"], ["CLAUDE.md", "src/robusta_ml/sweep_decis.py", "cita"], ["CLAUDE.md", "src/robusta_ml/sweep_windows.py", "cita"], ["CLAUDE.md", "src/robusta_ml/triagem.py", "cita"], ["CLAUDE.md", "src/robusta_ml/viz.py", "cita"], ["CLAUDE.md", "tests/test_ml_model.py", "cita"], ["CLAUDE.md", "tests/test_run_mma_ml.py", "cita"], ["minhas_notas/html-effectiveness/index.html", "minhas_notas/html-effectiveness/01-exploration-code-approaches.html", "cita"], ["minhas_notas/html-effectiveness/index.html", "minhas_notas/html-effectiveness/02-exploration-visual-designs.html", "cita"], ["minhas_notas/html-effectiveness/index.html", "minhas_notas/html-effectiveness/03-code-review-pr.html", "cita"], ["minhas_notas/html-effectiveness/index.html", "minhas_notas/html-effectiveness/04-code-understanding.html", "cita"], ["minhas_notas/html-effectiveness/index.html", "minhas_notas/html-effectiveness/05-design-system.html", "cita"], ["minhas_notas/html-effectiveness/index.html", "minhas_notas/html-effectiveness/06-component-variants.html", "cita"], ["minhas_notas/html-effectiveness/index.html", "minhas_notas/html-effectiveness/07-prototype-animation.html", "cita"], ["minhas_notas/html-effectiveness/index.html", "minhas_notas/html-effectiveness/08-prototype-interaction.html", "cita"], ["minhas_notas/html-effectiveness/index.html", "minhas_notas/html-effectiveness/09-slide-deck.html", "cita"], ["minhas_notas/html-effectiveness/index.html", "minhas_notas/html-effectiveness/10-svg-illustrations.html", "cita"], ["minhas_notas/html-effectiveness/index.html", "minhas_notas/html-effectiveness/11-status-report.html", "cita"], ["minhas_notas/html-effectiveness/index.html", "minhas_notas/html-effectiveness/12-incident-report.html", "cita"], ["minhas_notas/html-effectiveness/index.html", "minhas_notas/html-effectiveness/13-flowchart-diagram.html", "cita"], ["minhas_notas/html-effectiveness/index.html", "minhas_notas/html-effectiveness/14-research-feature-explainer.html", "cita"], ["minhas_notas/html-effectiveness/index.html", "minhas_notas/html-effectiveness/15-research-concept-explainer.html", "cita"], ["minhas_notas/html-effectiveness/index.html", "minhas_notas/html-effectiveness/16-implementation-plan.html", "cita"], ["minhas_notas/html-effectiveness/index.html", "minhas_notas/html-effectiveness/17-pr-writeup.html", "cita"], ["minhas_notas/html-effectiveness/index.html", "minhas_notas/html-effectiveness/18-editor-triage-board.html", "cita"], ["minhas_notas/html-effectiveness/index.html", "minhas_notas/html-effectiveness/19-editor-feature-flags.html", "cita"], ["minhas_notas/html-effectiveness/index.html", "minhas_notas/html-effectiveness/20-editor-prompt-tuner.html", "cita"], ["planning/2026-08-10-mma-ml-design.html", "planning/2026-08-10-mma-ml-design.md", "copia"], ["planning/2026-08-10-mma-ml-design.html", "planning/ADVERSARIAL_REVIEW.md", "cita"], ["planning/2026-08-10-mma-ml-design.html", "planning/PLAN.md", "cita"], ["planning/2026-08-10-mma-ml-design.html", "scripts legados/src/robusta/indicators/mma.py", "cita"], ["planning/2026-08-10-mma-ml-design.html", "src/robusta_ml/collinearity.py", "cita"], ["planning/2026-08-10-mma-ml-design.html", "src/robusta_ml/features_mma.py", "cita"], ["planning/2026-08-10-mma-ml-design.html", "src/robusta_ml/ml_model.py", "cita"], ["planning/2026-08-10-mma-ml-design.html", "src/robusta_ml/run_mma_ml.py", "cita"], ["planning/2026-08-10-mma-ml-design.md", "CLAUDE.md", "cita"], ["planning/2026-08-10-mma-ml-design.md", "planning/ADVERSARIAL_REVIEW.md", "cita"], ["planning/2026-08-10-mma-ml-design.md", "planning/PLAN.md", "cita"], ["planning/2026-08-10-mma-ml-design.md", "pyproject.toml", "cita"], ["planning/2026-08-10-mma-ml-design.md", "scripts legados/src/robusta/indicators/mma.py", "cita"], ["planning/2026-08-10-mma-ml-design.md", "src/robusta_ml/collinearity.py", "cita"], ["planning/2026-08-10-mma-ml-design.md", "src/robusta_ml/data.py", "cita"], ["planning/2026-08-10-mma-ml-design.md", "src/robusta_ml/features_mma.py", "cita"], ["planning/2026-08-10-mma-ml-design.md", "src/robusta_ml/ml_model.py", "cita"], ["planning/2026-08-10-mma-ml-design.md", "src/robusta_ml/run_mma_ml.py", "cita"], ["planning/2026-08-10-mma-ml-design.md", "src/robusta_ml/target.py", "cita"], ["planning/ADVERSARIAL_REVIEW.html", "planning/ADVERSARIAL_REVIEW.md", "copia"], ["planning/ADVERSARIAL_REVIEW.md", "scripts legados/src/entrada/tickers_liquidos.xlsx", "cita"], ["planning/BEHAVIORAL_GUIDELINES.md", "CLAUDE.md", "cita"], ["planning/LEITURA_HUMANA_ROBUSTA.md", "planning/PLAN.md", "cita"], ["planning/LEITURA_HUMANA_ROBUSTA.md", "planning/REGRAS_DE_ESCRITA.md", "cita"], ["planning/LEITURA_HUMANA_ROBUSTA.md", "src/robusta_ml/extremos.py", "cita"], ["planning/LEITURA_HUMANA_ROBUSTA.md", "src/robusta_ml/faixa_extrema.py", "cita"], ["planning/PLAN.md", "CLAUDE.md", "cita"], ["planning/PLAN.md", "minhas_notas/all_ticker_financial_indicators.xlsx", "cita"], ["planning/PLAN.md", "planning/2026-08-10-mma-ml-design.md", "cita"], ["planning/PLAN.md", "planning/ADVERSARIAL_REVIEW.md", "cita"], ["planning/PLAN.md", "planning/html/IDEIAS_MMA_EXTREMOS.html", "cita"], ["planning/PLAN.md", "pyproject.toml", "cita"], ["planning/PLAN.md", "scripts legados/src/entrada/tickers_liquidos.xlsx", "cita"], ["planning/PLAN.md", "scripts legados/src/robusta/indicators/mma.py", "cita"], ["planning/PLAN.md", "src/robusta_ml/__init__.py", "cita"], ["planning/PLAN.md", "src/robusta_ml/binning.py", "cita"], ["planning/PLAN.md", "src/robusta_ml/collinearity.py", "cita"], ["planning/PLAN.md", "src/robusta_ml/config.py", "cita"], ["planning/PLAN.md", "src/robusta_ml/data.py", "cita"], ["planning/PLAN.md", "src/robusta_ml/exporta_setups.py", "cita"], ["planning/PLAN.md", "src/robusta_ml/extremos.py", "cita"], ["planning/PLAN.md", "src/robusta_ml/faixa_extrema.py", "cita"], ["planning/PLAN.md", "src/robusta_ml/features_mma.py", "cita"], ["planning/PLAN.md", "src/robusta_ml/ml_model.py", "cita"], ["planning/PLAN.md", "src/robusta_ml/mlp_compare.py", "cita"], ["planning/PLAN.md", "src/robusta_ml/permutacao.py", "cita"], ["planning/PLAN.md", "src/robusta_ml/qualidade_dados.py", "cita"], ["planning/PLAN.md", "src/robusta_ml/rank_protecao.py", "cita"], ["planning/PLAN.md", "src/robusta_ml/run_mma_ml.py", "cita"], ["planning/PLAN.md", "src/robusta_ml/setores_v4.py", "cita"], ["planning/PLAN.md", "src/robusta_ml/setup_por_papel.py", "cita"], ["planning/PLAN.md", "src/robusta_ml/sweep_decis.py", "cita"], ["planning/PLAN.md", "src/robusta_ml/sweep_windows.py", "cita"], ["planning/PLAN.md", "src/robusta_ml/target.py", "cita"], ["planning/PLAN.md", "src/robusta_ml/triagem.py", "cita"], ["planning/PLAN.md", "src/robusta_ml/viz.py", "cita"], ["planning/PLAN.md", "tests/test_collinearity.py", "cita"], ["planning/PLAN.md", "tests/test_config.py", "cita"], ["planning/PLAN.md", "tests/test_data.py", "cita"], ["planning/PLAN.md", "tests/test_features_mma.py", "cita"], ["planning/PLAN.md", "tests/test_ml_model.py", "cita"], ["planning/PLAN.md", "tests/test_run_mma_ml.py", "cita"], ["planning/PLAN.md", "tests/test_target.py", "cita"], ["planning/PROJECT_BUILDING.md", "CLAUDE.md", "cita"], ["planning/PROJECT_BUILDING.md", "planning/ADVERSARIAL_REVIEW.md", "cita"], ["planning/PROJECT_BUILDING.md", "planning/PLAN.md", "cita"], ["planning/PROJECT_BUILDING.md", "planning/finished.read_only/TESTES.md", "cita"], ["planning/PROJECT_BUILDING.md", "requirements.txt", "cita"], ["planning/REGRAS_DE_ESCRITA.md", "planning/LEITURA_HUMANA_ROBUSTA.md", "cita"], ["planning/finished.read_only/2026-06-29-robusta-rebuild-design.md", "CLAUDE.md", "cita"], ["planning/finished.read_only/2026-06-29-robusta-rebuild-design.md", "planning/PLAN.md", "cita"], ["planning/finished.read_only/2026-06-29-robusta-rebuild-design.md", "planning/PROJECT_BUILDING.md", "cita"], ["planning/finished.read_only/2026-06-29-robusta-rebuild-design.md", "scripts legados/src/robusta/indicators/mma.py", "cita"], ["planning/finished.read_only/2026-06-29-robusta-rebuild-design.md", "scripts legados/src/robusta/modeling.py", "cita"], ["planning/finished.read_only/2026-06-29-robusta-rebuild-design.md", "scripts legados/src/robusta/sweep.py", "cita"], ["planning/finished.read_only/2026-06-29-robusta-rebuild-plan.md", ".gitignore", "cita"], ["planning/finished.read_only/2026-06-29-robusta-rebuild-plan.md", "CLAUDE.md", "cita"], ["planning/finished.read_only/2026-06-29-robusta-rebuild-plan.md", "planning/PLAN.md", "cita"], ["planning/finished.read_only/2026-06-29-robusta-rebuild-plan.md", "planning/PROJECT_BUILDING.md", "cita"], ["planning/finished.read_only/2026-06-29-robusta-rebuild-plan.md", "planning/finished.read_only/TESTES.md", "cita"], ["planning/finished.read_only/2026-06-29-robusta-rebuild-plan.md", "pyproject.toml", "cita"], ["planning/finished.read_only/2026-06-29-robusta-rebuild-plan.md", "requirements.txt", "cita"], ["planning/finished.read_only/2026-06-29-robusta-rebuild-plan.md", "scripts legados/src/robusta/indicators/mma.py", "cita"], ["planning/finished.read_only/2026-06-29-robusta-rebuild-plan.md", "scripts legados/src/robusta/modeling.py", "cita"], ["planning/finished.read_only/2026-06-29-robusta-rebuild-plan.md", "scripts legados/src/robusta/sweep.py", "cita"], ["planning/finished.read_only/2026-06-29-robusta-rebuild-plan.md", "scripts legados/tests/test_mma.py", "cita"], ["planning/finished.read_only/2026-06-29-robusta-rebuild-plan.md", "scripts legados/tests/test_modeling.py", "cita"], ["planning/finished.read_only/2026-06-29-robusta-rebuild-plan.md", "scripts legados/tests/test_smoke.py", "cita"], ["planning/finished.read_only/2026-06-29-robusta-rebuild-plan.md", "scripts legados/tests/test_sweep.py", "cita"], ["planning/finished.read_only/2026-06-29-robusta-rebuild-plan.md", "tests/test_config.py", "cita"], ["planning/finished.read_only/2026-06-29-robusta-rebuild-plan.md", "tests/test_data.py", "cita"], ["planning/finished.read_only/2026-06-29-robusta-rebuild-plan.md", "tests/test_target.py", "cita"], ["planning/finished.read_only/2026-07-01-multi-indicator-design.md", "scripts legados/src/robusta/indicators/mma.py", "cita"], ["planning/finished.read_only/2026-07-01-multi-indicator-design.md", "scripts legados/src/robusta/run_all.py", "cita"], ["planning/finished.read_only/2026-07-01-multi-indicator-design.md", "scripts legados/src/robusta/runner.py", "cita"], ["planning/finished.read_only/2026-07-01-multi-indicator-design.md", "scripts legados/tests/test_mma.py", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "CLAUDE.md", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "planning/PLAN.md", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "scripts legados/src/robusta/indicators/alto_volume.py", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "scripts legados/src/robusta/indicators/bollinger.py", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "scripts legados/src/robusta/indicators/donchian.py", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "scripts legados/src/robusta/indicators/exaustao_atr.py", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "scripts legados/src/robusta/indicators/macd.py", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "scripts legados/src/robusta/indicators/mma.py", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "scripts legados/src/robusta/indicators/mme.py", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "scripts legados/src/robusta/indicators/obv.py", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "scripts legados/src/robusta/indicators/rsi.py", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "scripts legados/src/robusta/indicators/vwap.py", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "scripts legados/src/robusta/run_all.py", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "scripts legados/src/robusta/runner.py", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "scripts legados/tests/test_alto_volume.py", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "scripts legados/tests/test_bollinger.py", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "scripts legados/tests/test_donchian.py", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "scripts legados/tests/test_exaustao_atr.py", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "scripts legados/tests/test_fixtures.py", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "scripts legados/tests/test_macd.py", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "scripts legados/tests/test_mma.py", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "scripts legados/tests/test_mme.py", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "scripts legados/tests/test_obv.py", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "scripts legados/tests/test_rsi.py", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "scripts legados/tests/test_run_all.py", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "scripts legados/tests/test_runner.py", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "scripts legados/tests/test_vwap.py", "cita"], ["planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "tests/test_config.py", "cita"], ["planning/finished.read_only/REVISAO_WEB_INDICARDORES.md", "planning/finished.read_only/conclusoes_iniciais.md", "cita"], ["planning/finished.read_only/TESTES.md", "CLAUDE.md", "cita"], ["planning/finished.read_only/TESTES.md", "planning/finished.read_only/2026-06-29-robusta-rebuild-design.md", "cita"], ["planning/finished.read_only/TESTES.md", "planning/finished.read_only/2026-06-29-robusta-rebuild-plan.md", "cita"], ["planning/finished.read_only/TESTES.md", "pyproject.toml", "cita"], ["planning/finished.read_only/TESTES.md", "scripts legados/src/robusta/indicators/mma.py", "cita"], ["planning/finished.read_only/TESTES.md", "scripts legados/src/robusta/modeling.py", "cita"], ["planning/finished.read_only/TESTES.md", "scripts legados/src/robusta/sweep.py", "cita"], ["planning/finished.read_only/TESTES.md", "scripts legados/tests/test_mma.py", "cita"], ["planning/finished.read_only/TESTES.md", "scripts legados/tests/test_modeling.py", "cita"], ["planning/finished.read_only/TESTES.md", "scripts legados/tests/test_smoke.py", "cita"], ["planning/finished.read_only/TESTES.md", "scripts legados/tests/test_sweep.py", "cita"], ["planning/finished.read_only/TESTES.md", "tests/test_data.py", "cita"], ["planning/finished.read_only/TESTES.md", "tests/test_target.py", "cita"], ["planning/finished.read_only/conclusoes_iniciais.md", "planning/PLAN.md", "cita"], ["planning/finished.read_only/fase3-plan-explainer.html", "planning/PLAN.md", "cita"], ["planning/finished.read_only/fase3-plan-explainer.html", "planning/finished.read_only/2026-07-01-multi-indicator-design.md", "cita"], ["planning/finished.read_only/fase3-plan-explainer.html", "planning/finished.read_only/2026-07-07-multi-indicator-implementation-plan.md", "cita"], ["planning/finished.read_only/fase3-plan-explainer.html", "scripts legados/src/robusta/indicators/mma.py", "cita"], ["planning/finished.read_only/fase3-plan-explainer.html", "scripts legados/src/robusta/run_all.py", "cita"], ["planning/finished.read_only/fase3-plan-explainer.html", "scripts legados/src/robusta/runner.py", "cita"], ["planning/finished.read_only/fase3-plan-explainer.html", "scripts legados/src/robusta/sweep.py", "cita"], ["planning/finished.read_only/fase3-plan-explainer.html", "scripts legados/tests/test_fixtures.py", "cita"], ["planning/finished.read_only/fase3-plan-explainer.html", "scripts legados/tests/test_mma.py", "cita"], ["planning/finished.read_only/fase3-plan-explainer.html", "scripts legados/tests/test_run_all.py", "cita"], ["planning/finished.read_only/fase3-plan-explainer.html", "scripts legados/tests/test_runner.py", "cita"], ["planning/finished.read_only/fase3-plan-explainer.html", "tests/test_config.py", "cita"], ["planning/finished.read_only/revisao-web-indicadores.html", "planning/PLAN.md", "cita"], ["planning/finished.read_only/revisao-web-indicadores.html", "planning/finished.read_only/REVISAO_WEB_INDICARDORES.md", "copia"], ["planning/finished.read_only/revisao-web-indicadores.html", "planning/finished.read_only/conclusoes_iniciais.md", "cita"], ["planning/html/DESIGN_ANALISE.html", "CLAUDE.md", "cita"], ["planning/html/DESIGN_ANALISE.html", "planning/PLAN.md", "cita"], ["planning/html/RESPOSTA_REVISAO.html", "planning/html/ENTREGA_PIPELINE.html", "cita"], ["scripts legados/src/robusta/config.py", "planning/finished.read_only/conclusoes_iniciais.md", "cita"], ["scripts legados/src/robusta/config.py", "scripts legados/src/entrada/tickers_liquidos.xlsx", "cita"], ["scripts legados/src/robusta/run_all.py", "scripts legados/src/robusta/config.py", "importa"], ["scripts legados/src/robusta/run_all.py", "scripts legados/src/robusta/data.py", "importa"], ["scripts legados/src/robusta/run_all.py", "scripts legados/src/robusta/runner.py", "importa"], ["scripts legados/src/robusta/runner.py", "scripts legados/src/robusta/sweep.py", "importa"], ["scripts legados/src/robusta/runner.py", "scripts legados/src/robusta/target.py", "importa"], ["scripts legados/src/robusta/sweep.py", "scripts legados/src/robusta/modeling.py", "importa"], ["scripts legados/tests/test_alto_volume.py", "scripts legados/src/robusta/indicators/__init__.py", "importa"], ["scripts legados/tests/test_alto_volume.py", "scripts legados/src/robusta/indicators/alto_volume.py", "testa"], ["scripts legados/tests/test_bollinger.py", "scripts legados/src/robusta/indicators/__init__.py", "importa"], ["scripts legados/tests/test_bollinger.py", "scripts legados/src/robusta/indicators/bollinger.py", "testa"], ["scripts legados/tests/test_config.py", "scripts legados/src/robusta/config.py", "testa"], ["scripts legados/tests/test_config.py", "scripts legados/src/robusta/indicators/__init__.py", "importa"], ["scripts legados/tests/test_config.py", "scripts legados/src/robusta/indicators/mma.py", "importa"], ["scripts legados/tests/test_config.py", "scripts legados/src/robusta/runner.py", "importa"], ["scripts legados/tests/test_data.py", "planning/finished.read_only/TESTES.md", "cita"], ["scripts legados/tests/test_data.py", "scripts legados/src/robusta/data.py", "testa"], ["scripts legados/tests/test_donchian.py", "scripts legados/src/robusta/indicators/__init__.py", "importa"], ["scripts legados/tests/test_donchian.py", "scripts legados/src/robusta/indicators/donchian.py", "testa"], ["scripts legados/tests/test_exaustao_atr.py", "scripts legados/src/robusta/indicators/__init__.py", "importa"], ["scripts legados/tests/test_exaustao_atr.py", "scripts legados/src/robusta/indicators/exaustao_atr.py", "testa"], ["scripts legados/tests/test_macd.py", "scripts legados/src/robusta/indicators/__init__.py", "importa"], ["scripts legados/tests/test_macd.py", "scripts legados/src/robusta/indicators/macd.py", "testa"], ["scripts legados/tests/test_mma.py", "planning/finished.read_only/TESTES.md", "cita"], ["scripts legados/tests/test_mma.py", "scripts legados/src/robusta/indicators/__init__.py", "importa"], ["scripts legados/tests/test_mma.py", "scripts legados/src/robusta/indicators/mma.py", "testa"], ["scripts legados/tests/test_mme.py", "scripts legados/src/robusta/indicators/__init__.py", "importa"], ["scripts legados/tests/test_mme.py", "scripts legados/src/robusta/indicators/mme.py", "testa"], ["scripts legados/tests/test_modeling.py", "planning/finished.read_only/TESTES.md", "cita"], ["scripts legados/tests/test_modeling.py", "scripts legados/src/robusta/modeling.py", "testa"], ["scripts legados/tests/test_obv.py", "scripts legados/src/robusta/indicators/__init__.py", "importa"], ["scripts legados/tests/test_obv.py", "scripts legados/src/robusta/indicators/obv.py", "testa"], ["scripts legados/tests/test_rsi.py", "scripts legados/src/robusta/indicators/__init__.py", "importa"], ["scripts legados/tests/test_rsi.py", "scripts legados/src/robusta/indicators/rsi.py", "testa"], ["scripts legados/tests/test_run_all.py", "scripts legados/src/robusta/indicators/__init__.py", "importa"], ["scripts legados/tests/test_run_all.py", "scripts legados/src/robusta/indicators/mma.py", "importa"], ["scripts legados/tests/test_run_all.py", "scripts legados/src/robusta/indicators/obv.py", "importa"], ["scripts legados/tests/test_run_all.py", "scripts legados/src/robusta/run_all.py", "testa"], ["scripts legados/tests/test_run_all.py", "scripts legados/src/robusta/runner.py", "importa"], ["scripts legados/tests/test_runner.py", "scripts legados/src/robusta/indicators/__init__.py", "importa"], ["scripts legados/tests/test_runner.py", "scripts legados/src/robusta/indicators/mma.py", "importa"], ["scripts legados/tests/test_runner.py", "scripts legados/src/robusta/runner.py", "testa"], ["scripts legados/tests/test_smoke.py", "planning/finished.read_only/TESTES.md", "cita"], ["scripts legados/tests/test_sweep.py", "planning/finished.read_only/TESTES.md", "cita"], ["scripts legados/tests/test_sweep.py", "scripts legados/src/robusta/indicators/__init__.py", "importa"], ["scripts legados/tests/test_sweep.py", "scripts legados/src/robusta/indicators/mma.py", "importa"], ["scripts legados/tests/test_sweep.py", "scripts legados/src/robusta/sweep.py", "testa"], ["scripts legados/tests/test_sweep.py", "scripts legados/src/robusta/target.py", "importa"], ["scripts legados/tests/test_target.py", "planning/finished.read_only/TESTES.md", "cita"], ["scripts legados/tests/test_target.py", "scripts legados/src/robusta/target.py", "testa"], ["scripts legados/tests/test_vwap.py", "scripts legados/src/robusta/indicators/__init__.py", "importa"], ["scripts legados/tests/test_vwap.py", "scripts legados/src/robusta/indicators/vwap.py", "testa"], ["src/robusta_ml/config.py", "planning/PLAN.md", "cita"], ["src/robusta_ml/config.py", "scripts legados/src/robusta/indicators/mma.py", "cita"], ["src/robusta_ml/config.py", "src/robusta_ml/binning.py", "cita"], ["src/robusta_ml/config.py", "src/robusta_ml/extremos.py", "cita"], ["src/robusta_ml/config.py", "src/robusta_ml/faixa_extrema.py", "cita"], ["src/robusta_ml/config.py", "src/robusta_ml/features_mma.py", "cita"], ["src/robusta_ml/config.py", "src/robusta_ml/mlp_compare.py", "cita"], ["src/robusta_ml/config.py", "src/robusta_ml/permutacao.py", "cita"], ["src/robusta_ml/config.py", "src/robusta_ml/qualidade_dados.py", "cita"], ["src/robusta_ml/config.py", "src/robusta_ml/rank_protecao.py", "cita"], ["src/robusta_ml/config.py", "src/robusta_ml/setores_v4.py", "cita"], ["src/robusta_ml/config.py", "src/robusta_ml/setup_por_papel.py", "cita"], ["src/robusta_ml/config.py", "src/robusta_ml/sweep_decis.py", "cita"], ["src/robusta_ml/config.py", "src/robusta_ml/sweep_windows.py", "cita"], ["src/robusta_ml/exporta_setups.py", "src/robusta_ml/config.py", "importa"], ["src/robusta_ml/extremos.py", "planning/PLAN.md", "cita"], ["src/robusta_ml/extremos.py", "planning/html/IDEIAS_MMA_EXTREMOS.html", "cita"], ["src/robusta_ml/extremos.py", "src/robusta_ml/config.py", "importa"], ["src/robusta_ml/extremos.py", "src/robusta_ml/data.py", "importa"], ["src/robusta_ml/extremos.py", "src/robusta_ml/features_mma.py", "importa"], ["src/robusta_ml/extremos.py", "src/robusta_ml/ml_model.py", "importa"], ["src/robusta_ml/extremos.py", "src/robusta_ml/target.py", "importa"], ["src/robusta_ml/faixa_extrema.py", "src/robusta_ml/config.py", "importa"], ["src/robusta_ml/faixa_extrema.py", "src/robusta_ml/data.py", "importa"], ["src/robusta_ml/faixa_extrema.py", "src/robusta_ml/exporta_setups.py", "importa"], ["src/robusta_ml/faixa_extrema.py", "src/robusta_ml/extremos.py", "importa"], ["src/robusta_ml/faixa_extrema.py", "src/robusta_ml/features_mma.py", "importa"], ["src/robusta_ml/faixa_extrema.py", "src/robusta_ml/qualidade_dados.py", "importa"], ["src/robusta_ml/faixa_extrema.py", "src/robusta_ml/rank_protecao.py", "importa"], ["src/robusta_ml/faixa_extrema.py", "src/robusta_ml/sweep_decis.py", "importa"], ["src/robusta_ml/faixa_extrema.py", "src/robusta_ml/target.py", "importa"], ["src/robusta_ml/features_mma.py", "scripts legados/src/robusta/indicators/mma.py", "especifica"], ["src/robusta_ml/mlp_compare.py", "src/robusta_ml/collinearity.py", "importa"], ["src/robusta_ml/mlp_compare.py", "src/robusta_ml/config.py", "importa"], ["src/robusta_ml/mlp_compare.py", "src/robusta_ml/data.py", "importa"], ["src/robusta_ml/mlp_compare.py", "src/robusta_ml/features_mma.py", "importa"], ["src/robusta_ml/mlp_compare.py", "src/robusta_ml/ml_model.py", "importa"], ["src/robusta_ml/mlp_compare.py", "src/robusta_ml/run_mma_ml.py", "cita"], ["src/robusta_ml/mlp_compare.py", "src/robusta_ml/target.py", "importa"], ["src/robusta_ml/permutacao.py", "src/robusta_ml/config.py", "importa"], ["src/robusta_ml/permutacao.py", "src/robusta_ml/data.py", "importa"], ["src/robusta_ml/permutacao.py", "src/robusta_ml/extremos.py", "importa"], ["src/robusta_ml/permutacao.py", "src/robusta_ml/features_mma.py", "importa"], ["src/robusta_ml/permutacao.py", "src/robusta_ml/qualidade_dados.py", "importa"], ["src/robusta_ml/permutacao.py", "src/robusta_ml/sweep_decis.py", "importa"], ["src/robusta_ml/permutacao.py", "src/robusta_ml/target.py", "importa"], ["src/robusta_ml/rank_protecao.py", "scripts legados/src/entrada/tickers_liquidos.xlsx", "le"], ["src/robusta_ml/rank_protecao.py", "src/robusta_ml/config.py", "importa"], ["src/robusta_ml/rank_protecao.py", "src/robusta_ml/data.py", "importa"], ["src/robusta_ml/rank_protecao.py", "src/robusta_ml/extremos.py", "importa"], ["src/robusta_ml/rank_protecao.py", "src/robusta_ml/features_mma.py", "importa"], ["src/robusta_ml/rank_protecao.py", "src/robusta_ml/qualidade_dados.py", "importa"], ["src/robusta_ml/rank_protecao.py", "src/robusta_ml/sweep_decis.py", "importa"], ["src/robusta_ml/run_mma_ml.py", "src/robusta_ml/binning.py", "importa"], ["src/robusta_ml/run_mma_ml.py", "src/robusta_ml/collinearity.py", "importa"], ["src/robusta_ml/run_mma_ml.py", "src/robusta_ml/config.py", "importa"], ["src/robusta_ml/run_mma_ml.py", "src/robusta_ml/data.py", "importa"], ["src/robusta_ml/run_mma_ml.py", "src/robusta_ml/features_mma.py", "importa"], ["src/robusta_ml/run_mma_ml.py", "src/robusta_ml/ml_model.py", "importa"], ["src/robusta_ml/run_mma_ml.py", "src/robusta_ml/target.py", "importa"], ["src/robusta_ml/run_mma_ml.py", "src/robusta_ml/viz.py", "importa"], ["src/robusta_ml/setores_v4.py", "planning/PLAN.md", "cita"], ["src/robusta_ml/setores_v4.py", "src/robusta_ml/config.py", "importa"], ["src/robusta_ml/setores_v4.py", "src/robusta_ml/data.py", "importa"], ["src/robusta_ml/setores_v4.py", "src/robusta_ml/exporta_setups.py", "importa"], ["src/robusta_ml/setores_v4.py", "src/robusta_ml/faixa_extrema.py", "importa"], ["src/robusta_ml/setores_v4.py", "src/robusta_ml/qualidade_dados.py", "importa"], ["src/robusta_ml/setup_por_papel.py", "src/robusta_ml/config.py", "importa"], ["src/robusta_ml/setup_por_papel.py", "src/robusta_ml/data.py", "importa"], ["src/robusta_ml/setup_por_papel.py", "src/robusta_ml/qualidade_dados.py", "importa"], ["src/robusta_ml/setup_por_papel.py", "src/robusta_ml/sweep_decis.py", "importa"], ["src/robusta_ml/sweep_decis.py", "src/robusta_ml/config.py", "importa"], ["src/robusta_ml/sweep_decis.py", "src/robusta_ml/data.py", "importa"], ["src/robusta_ml/sweep_decis.py", "src/robusta_ml/extremos.py", "importa"], ["src/robusta_ml/sweep_decis.py", "src/robusta_ml/features_mma.py", "importa"], ["src/robusta_ml/sweep_decis.py", "src/robusta_ml/ml_model.py", "importa"], ["src/robusta_ml/sweep_decis.py", "src/robusta_ml/sweep_windows.py", "cita"], ["src/robusta_ml/sweep_decis.py", "src/robusta_ml/target.py", "importa"], ["src/robusta_ml/sweep_windows.py", "src/robusta_ml/config.py", "importa"], ["src/robusta_ml/sweep_windows.py", "src/robusta_ml/data.py", "importa"], ["src/robusta_ml/sweep_windows.py", "src/robusta_ml/features_mma.py", "importa"], ["src/robusta_ml/sweep_windows.py", "src/robusta_ml/ml_model.py", "importa"], ["src/robusta_ml/sweep_windows.py", "src/robusta_ml/run_mma_ml.py", "importa"], ["src/robusta_ml/sweep_windows.py", "src/robusta_ml/target.py", "importa"], ["src/robusta_ml/sweep_windows.py", "src/robusta_ml/viz.py", "importa"], ["src/robusta_ml/triagem.py", "src/robusta_ml/extremos.py", "importa"], ["src/robusta_ml/triagem.py", "src/robusta_ml/features_mma.py", "importa"], ["src/robusta_ml/triagem.py", "src/robusta_ml/ml_model.py", "importa"], ["src/robusta_ml/triagem.py", "src/robusta_ml/target.py", "importa"], ["tests/test_binning.py", "src/robusta_ml/binning.py", "testa"], ["tests/test_collinearity.py", "src/robusta_ml/collinearity.py", "testa"], ["tests/test_config.py", "src/robusta_ml/config.py", "testa"], ["tests/test_data.py", "src/robusta_ml/data.py", "testa"], ["tests/test_exporta_setups.py", "src/robusta_ml/exporta_setups.py", "testa"], ["tests/test_extremos.py", "src/robusta_ml/extremos.py", "testa"], ["tests/test_faixa_extrema.py", "src/robusta_ml/faixa_extrema.py", "testa"], ["tests/test_features_mma.py", "src/robusta_ml/features_mma.py", "testa"], ["tests/test_ml_model.py", "src/robusta_ml/ml_model.py", "testa"], ["tests/test_mlp_compare.py", "src/robusta_ml/mlp_compare.py", "testa"], ["tests/test_mlp_compare.py", "src/robusta_ml/run_mma_ml.py", "importa"], ["tests/test_permutacao.py", "src/robusta_ml/permutacao.py", "testa"], ["tests/test_permutacao.py", "src/robusta_ml/sweep_decis.py", "importa"], ["tests/test_qualidade_dados.py", "src/robusta_ml/qualidade_dados.py", "testa"], ["tests/test_rank_protecao.py", "src/robusta_ml/rank_protecao.py", "testa"], ["tests/test_rank_protecao.py", "src/robusta_ml/sweep_decis.py", "importa"], ["tests/test_run_mma_ml.py", "src/robusta_ml/run_mma_ml.py", "testa"], ["tests/test_setores_v4.py", "src/robusta_ml/config.py", "importa"], ["tests/test_setores_v4.py", "src/robusta_ml/setores_v4.py", "testa"], ["tests/test_sweep_decis.py", "src/robusta_ml/extremos.py", "importa"], ["tests/test_sweep_decis.py", "src/robusta_ml/sweep_decis.py", "testa"], ["tests/test_sweep_windows.py", "src/robusta_ml/run_mma_ml.py", "importa"], ["tests/test_sweep_windows.py", "src/robusta_ml/sweep_windows.py", "testa"], ["tests/test_target.py", "src/robusta_ml/target.py", "testa"], ["tests/test_triagem.py", "src/robusta_ml/triagem.py", "testa"], ["tests/test_viz.py", "src/robusta_ml/viz.py", "testa"]]};
+const TEMAS = DADOS.temas, ARESTAS = DADOS.arestas;
+const ARQ = {}; TEMAS.forEach((t,ti) => t.f.forEach((f,fi) => { ARQ[f.c] = Object.assign(f, {tema:t, ti, fi}); }));
+const TOTAL = Object.keys(ARQ).length;
+const DURAS = new Set(["importa","testa","le"]);   // apagar o alvo quebra o código de quem aponta
+const TIPOS = [["importa","importa","--e-importa",true],["testa","testa","--e-testa",true],["le","lê dado","--e-le",true],
+               ["especifica","especifica","--e-espec",true],["copia","é cópia de","--e-espec",true],["cita","cita no texto","--e-cita",false]];
+const LIBS = [
+ ["pandas","3.0.3","Tabelas com datas: a “df-fundação” onde cada etapa acrescenta colunas."],
+ ["numpy","2.5.0","Contas com vetores e matrizes; a base de quase tudo."],
+ ["yfinance","1.5.1","Baixa os preços do Yahoo Finance. Só o data.py a usa, de propósito."],
+ ["scipy","1.18.0","Estatística: o limite inferior de Clopper-Pearson e os testes."],
+ ["statsmodels","0.14.6","Mínimos quadrados e fator de inflação da variância."],
+ ["scikit-learn","1.9.0","Árvores de decisão, a rede neural pequena e o relatório de classificação."],
+ ["matplotlib","3.11.1","Gráficos e painéis em png."],
+ ["graphviz","0.21","Desenha as árvores como imagem."],
+ ["tqdm","4.70.0","Barra de progresso no terminal, nas varreduras longas."],
+ ["openpyxl","3.1.5","Grava os xlsx. O pandas a chama por dentro (engine=\"openpyxl\"), sem import direto."],
+ ["pytest","9.1.1","Roda os testes."],
+ ["pypdf","6.14.2","Lê PDF. Nenhum arquivo importa; provavelmente instalada à mão para ler um PDF."]
+];
+
+// ---------- estado ----------
+const CHAVE = "companion-conteudo-robusta-v3";
+let estado = {d:{}, n:{}, g:{}, abertos:{}, tipos:{}};
+try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s && s.d && s.n && s.g) estado = Object.assign(estado, s); } catch(e) {}
+function salva(){ try { localStorage.setItem(CHAVE, JSON.stringify(estado)); } catch(e) {} }
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+const nome = c => c.split("/").pop();
+const dec = c => estado.d[c] || "";
+const tipoVisivel = t => estado.tipos[t] !== undefined ? estado.tipos[t] : TIPOS.find(x => x[0]===t)[3];
+
+// ---------- 1. mapa ----------
+const COLW = 196, NW = 168, NH = 14, PASSO = 17, TOPO = 62;
+function quebraNome(s, n){
+  // divide o nome do tema em até duas linhas de n caracteres, sem cortar palavra
+  const p = s.split(" "), l = [""];
+  p.forEach(w => { const a = l[l.length-1]; if ((a + " " + w).trim().length > n && a) l.push(w); else l[l.length-1] = (a + " " + w).trim(); });
+  if (l.length > 2) { l[1] = l.slice(1).join(" "); l.length = 2; if (l[1].length > n) l[1] = l[1].slice(0, n-1) + "…"; }
+  return l;
+}
+function posicao(f){ return {x: 12 + f.ti*COLW, y: TOPO + f.fi*PASSO}; }
+function curva(a, b){
+  const p = posicao(ARQ[a]), q = posicao(ARQ[b]);
+  const ya = p.y + NH/2, yb = q.y + NH/2;
+  if (ARQ[a].ti === ARQ[b].ti) { const x = p.x + NW, d = 18 + Math.min(60, Math.abs(ya-yb)/4); return `M${x},${ya} C${x+d},${ya} ${x+d},${yb} ${x},${yb}`; }
+  const dir = ARQ[b].ti > ARQ[a].ti, x1 = dir ? p.x+NW : p.x, x2 = dir ? q.x : q.x+NW, m = (x1+x2)/2;
+  return `M${x1},${ya} C${m},${ya} ${m},${yb} ${x2},${yb}`;
+}
+function montaMapa(){
+  const svg = document.getElementById("mapa");
+  const alto = TOPO + Math.max(...TEMAS.map(t => t.f.length))*PASSO + 16, largo = 12 + TEMAS.length*COLW;
+  svg.setAttribute("width", largo); svg.setAttribute("height", alto); svg.setAttribute("viewBox", `0 0 ${largo} ${alto}`);
+  let h = TEMAS.map((t,i) => { const x = 12 + i*COLW, l = quebraNome(t.t, 25), sa = t.f.filter(f => f.s==="apagar").length;
+    return `<g class="col" id="col-${t.id}" data-tema="${t.id}"><title>Tema ${i+1}: ${esc(t.t)}</title>
+      <rect class="faixa ${i%2 ? "par" : ""}" x="${x-6}" y="3" width="${COLW-8}" height="${alto-6}" rx="4"></rect>
+      <text class="cab-num" x="${x}" y="20">${i+1}</text>
+      ${l.map((s,k) => `<text class="cab-col" x="${x+18}" y="${18 + k*12}">${esc(s)}</text>`).join("")}
+      <text class="cab-qtd" x="${x+18}" y="${18 + l.length*12 + 2}">${t.f.length} arquivos · sugiro apagar ${sa}</text></g>`; }).join("");
+  h += ARESTAS.map((a,i) => `<path class="ar ${a[2]}" id="ar-${i}" d="${curva(a[0],a[1])}"><title>${esc(nome(a[0]))} ${TIPOS.find(x=>x[0]===a[2])[1]} ${esc(nome(a[1]))}</title></path>`).join("");
+  h += Object.values(ARQ).map(f => { const p = posicao(f), r = nome(f.c).length > 25 ? nome(f.c).slice(0,24)+"…" : nome(f.c);
+    return `<g class="no" id="no-${esc(f.c)}" data-c="${esc(f.c)}" tabindex="0" transform="translate(${p.x},${p.y})"><rect width="${NW}" height="${NH}" rx="2"></rect><text x="5" y="10.5">${esc(r)}</text><title>${esc(f.c)}</title></g>`; }).join("");
+  svg.innerHTML = h;
+  document.getElementById("filtros").innerHTML = '<span class="rotulo">ligações</span>' + TIPOS.map(t =>
+    `<label><input type="checkbox" data-tipo="${t[0]}" ${tipoVisivel(t[0]) ? "checked" : ""}><span class="amostra" style="border-color:var(${t[2]})${t[0]==='testa'?';border-top-style:dashed':''}"></span>${t[1]} (${ARESTAS.filter(a=>a[2]===t[0]).length})</label>`).join("");
+}
+let fixo = null;
+function pintaMapa(){
+  Object.values(ARQ).forEach(f => { const g = document.getElementById("no-"+f.c); g.classList.toggle("manter", dec(f.c)==="manter"); g.classList.toggle("apagar", dec(f.c)==="apagar"); });
+  ARESTAS.forEach((a,i) => { const el = document.getElementById("ar-"+i);
+    el.classList.toggle("quebra", DURAS.has(a[2]) && dec(a[1])==="apagar" && dec(a[0])!=="apagar");
+    el.classList.toggle("oculta", !tipoVisivel(a[2]) && !el.classList.contains("quebra")); });
+}
+function foca(c){
+  const svg = document.getElementById("mapa");
+  svg.querySelectorAll(".liga,.foco").forEach(e => e.classList.remove("liga","foco"));
+  if (!c) { svg.classList.remove("focado"); return; }
+  svg.classList.add("focado");
+  if (c.startsWith("tema:")) {
+    const id = c.slice(5); document.getElementById("col-"+id).classList.add("foco");
+    TEMAS.find(t => t.id===id).f.forEach(f => document.getElementById("no-"+f.c).classList.add("liga"));
+    ARESTAS.forEach((a,i) => { if (ARQ[a[0]].tema.id===id || ARQ[a[1]].tema.id===id) { document.getElementById("ar-"+i).classList.add("liga");
+      document.getElementById("no-"+a[0]).classList.add("liga"); document.getElementById("no-"+a[1]).classList.add("liga"); } });
+    return;
+  }
+  document.getElementById("no-"+c).classList.add("foco");
+  ARESTAS.forEach((a,i) => { if (a[0]===c || a[1]===c) { document.getElementById("ar-"+i).classList.add("liga"); document.getElementById("no-"+(a[0]===c?a[1]:a[0])).classList.add("liga"); } });
+}
+function ficha(c){
+  const el = document.getElementById("info");
+  if (!c) { el.innerHTML = '<p style="margin:0;color:var(--tinta-2)">Clique num arquivo para ver a ficha dele.</p>'; return; }
+  if (c.startsWith("tema:")) {
+    const id = c.slice(5), t = TEMAS.find(x => x.id===id), ti = TEMAS.indexOf(t);
+    const conta = (filtro, lado) => { const m = {}; ARESTAS.filter(filtro).forEach(a => { const o = ARQ[a[lado]].tema; m[o.id] = (m[o.id]||0) + 1; });
+      const l = Object.entries(m).sort((a,b) => b[1]-a[1]); return l.length ? `<ul>${l.map(([o,n]) => { const k = TEMAS.findIndex(x => x.id===o); return `<li>${k+1}. ${esc(TEMAS[k].t)}: ${n}</li>`; }).join("")}</ul>` : "<ul><li>nenhum</li></ul>"; };
+    const de = a => ARQ[a[0]].tema.id===id, para = a => ARQ[a[1]].tema.id===id, codigo = a => a[2] !== "cita";
+    el.innerHTML = `<h3>Tema ${ti+1}: ${esc(t.t)}</h3>
+      <div><span class="rotulo">${t.f.length} arquivos</span><p style="margin:6px 0 0">${esc(t.r || "")}</p><p style="margin:8px 0 0"><button class="btn" data-ir-tema="${id}">Abrir o tema na parte 2</button></p></div>
+      <div><span class="rotulo">depende de outros temas (código)</span>${conta(a => de(a) && !para(a) && codigo(a), 1)}</div>
+      <div><span class="rotulo">outros temas dependem dele (código)</span>${conta(a => para(a) && !de(a) && codigo(a), 0)}</div>
+      <div><span class="rotulo">citado no texto de outros temas</span>${conta(a => para(a) && !de(a) && !codigo(a), 0)}</div>`;
+    return;
+  }
+  const f = ARQ[c], sai = ARESTAS.filter(a => a[0]===c), entra = ARESTAS.filter(a => a[1]===c);
+  const lista = (arr, lado, tipos) => { const x = arr.filter(a => tipos.includes(a[2])); return x.length ? `<ul>${x.map(a => `<li>${esc(a[lado])}${dec(a[lado])==="apagar" ? ' <span class="ruim">(apagar)</span>' : ""}</li>`).join("")}</ul>` : '<ul><li>nenhum</li></ul>'; };
+  el.innerHTML = `<h3>${esc(c)}</h3>
+    <div><span class="rotulo">tema ${f.ti+1} · sugiro ${f.s} · decisão: ${dec(c) || "nenhuma"}</span><p style="margin:6px 0 0">${esc(f.d)}</p>${f.l.length ? `<p class="mono" style="margin:6px 0 0;color:var(--tinta-2)">bibliotecas: ${f.l.join(", ")}</p>` : ""}
+      <p style="margin:8px 0 0"><button class="btn" data-ir="${esc(c)}">Ir para a linha na tabela</button></p></div>
+    <div><span class="rotulo">depende de</span>${lista(sai,1,["importa","testa","le","especifica","copia"])}</div>
+    <div><span class="rotulo">é usado por</span>${lista(entra,0,["importa","testa","le","especifica","copia"])}</div>
+    <div><span class="rotulo">citado no texto de</span>${lista(entra,0,["cita"])}</div>`;
+}
+function conflitos(){
+  const duras = ARESTAS.filter(a => DURAS.has(a[2]) && dec(a[1])==="apagar" && dec(a[0])!=="apagar");
+  const moles = ARESTAS.filter(a => !DURAS.has(a[2]) && dec(a[1])==="apagar" && dec(a[0])!=="apagar");
+  const porDoc = {}; moles.forEach(a => (porDoc[a[0]] = porDoc[a[0]] || []).push(a[1]));
+  return {duras, moles, porDoc};
+}
+function pintaConflitos(){
+  const k = conflitos(), el = document.getElementById("conflitos");
+  el.innerHTML = `<span class="rotulo">o que as suas decisões quebram</span>` +
+    (k.duras.length ? `<p class="ruim"><b>${k.duras.length} quebra${k.duras.length>1?"s":""} de código:</b></p><ul>${k.duras.map(a => `<li><code>${esc(a[0])}</code> ${TIPOS.find(x=>x[0]===a[2])[1]} <code>${esc(a[1])}</code>, marcado para apagar</li>`).join("")}</ul>`
+                    : `<p class="ok">Nenhuma quebra de código: nada que fica importa, testa ou lê algo marcado para apagar.</p>`) +
+    (Object.keys(k.porDoc).length ? `<p><b>${k.moles.length} referência${k.moles.length>1?"s":""} no texto ficam apontando para arquivos apagados</b>, em ${Object.keys(k.porDoc).length} arquivo${Object.keys(k.porDoc).length>1?"s":""}. Não quebram nada, mas o texto precisa de uma revisão depois:</p>
+      <ul>${Object.entries(k.porDoc).sort((a,b)=>b[1].length-a[1].length).map(([d,l]) => `<li><code>${esc(d)}</code>: ${l.length} (${l.slice(0,4).map(x=>esc(nome(x))).join(", ")}${l.length>4?", …":""})</li>`).join("")}</ul>` : "");
+}
+
+// ---------- painel dos temas ----------
+function montaResumo(){
+  document.getElementById("resumo-temas").innerHTML = TEMAS.map((t,i) => {
+    const kb = t.f.reduce((s,f) => s + f.kb, 0), sa = t.f.filter(f => f.s==="apagar").length;
+    return `<button class="rt" data-ir-tema="${t.id}">
+      <span class="rt-topo"><span class="rt-num">${i+1}</span><span class="rt-nome">${esc(t.t)}</span></span>
+      <span class="rt-dados">${t.f.length} arquivo${t.f.length>1?"s":""} · ${Math.round(kb).toLocaleString("pt-BR")} KB · sugiro apagar ${sa}</span>
+      <span class="rt-barra" id="rb-${t.id}"></span>
+      <span class="rt-dados" id="rd-${t.id}"></span></button>`; }).join("");
+}
+function pintaResumo(){
+  const q = conflitos().duras;
+  TEMAS.forEach(t => { const c = contas(t.f), n = t.f.length, qt = q.filter(a => ARQ[a[0]].tema.id===t.id).length;
+    document.getElementById("rb-"+t.id).innerHTML = `<span class="m" style="width:${100*c.m/n}%"></span><span class="x" style="width:${100*c.x/n}%"></span>`;
+    document.getElementById("rd-"+t.id).innerHTML = (c.s===n ? "nada decidido" : `${c.m} manter · ${c.x} apagar · ${c.s} sem decisão`) + (qt ? ` <span class="rt-quebra">· ${qt} quebra${qt>1?"s":""}</span>` : ""); });
+}
+function irParaTema(id){
+  const d = document.getElementById("tema-"+id); d.open = true; estado.abertos[id] = true; salva();
+  d.scrollIntoView({block:"start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+}
+
+// ---------- 2. temas ----------
+function montaTemas(){
+  document.getElementById("temas").innerHTML = TEMAS.map((t,i) => {
+    const sugA = t.f.filter(f => f.s==="apagar").length, temImp = t.f.some(f => f.i);
+    const aberto = estado.abertos[t.id] !== undefined ? estado.abertos[t.id] : i < 2;
+    return `
+  <details class="tema" id="tema-${t.id}" ${aberto ? "open" : ""}>
+    <summary><h3><span class="num">${i+1}</span>${esc(t.t)}</h3><span class="progresso" id="prog-${t.id}"></span></summary>
+    <div class="corpo">
+      ${t.r ? `<p>${esc(t.r)}</p>` : ""}
+      ${t.a ? `<p class="atencao"><b>Atenção:</b> ${esc(t.a)}</p>` : ""}
+      <div class="acoes"><span class="rotulo">o tema inteiro</span>
+        <button class="btn" data-tema="${t.id}" data-acao="sugestao">Aceitar minhas sugestões (${t.f.length - sugA} manter, ${sugA} apagar)</button>
+        <button class="btn" data-tema="${t.id}" data-acao="manter">Manter todos</button>
+        <button class="btn" data-tema="${t.id}" data-acao="apagar">Apagar todos</button>
+        <button class="btn" data-tema="${t.id}" data-acao="limpar">Limpar</button>
+      </div>
+      <div class="caixa-tabela"><table class="t-arquivos">
+        <thead><tr><th>arquivo</th><th>commit</th><th>KB</th><th>o que é</th>${temImp ? "<th>importado por</th>" : ""}<th>sugiro</th><th>decisão</th><th>nota</th></tr></thead>
+        <tbody>${t.f.map(f => `
+          <tr id="lin-${esc(f.c)}">
+            <td class="arq">${esc(f.c)}</td><td class="n">${f.dt}</td><td class="n">${f.kb.toLocaleString("pt-BR")}</td>
+            <td>${esc(f.d)}</td>${temImp ? `<td class="imp">${esc(f.i)}</td>` : ""}
+            <td><span class="sug ${f.s}">${f.s}</span></td>
+            <td class="dec"><button class="btn" data-c="${esc(f.c)}" data-v="manter">Manter</button> <button class="btn" data-c="${esc(f.c)}" data-v="apagar">Apagar</button></td>
+            <td><input id="nota-${esc(f.c)}" data-c="${esc(f.c)}" value="${esc(estado.n[f.c]||"")}" placeholder="opcional" aria-label="Nota sobre ${esc(f.c)}"></td>
+          </tr>`).join("")}
+        </tbody></table></div>
+      <textarea id="com-${t.id}" data-tema="${t.id}" placeholder="Comentário ou pergunta sobre o tema inteiro" aria-label="Comentário sobre ${esc(t.t)}">${esc(estado.g[t.id]||"")}</textarea>
+    </div>
+  </details>`}).join("");
+}
+function pintaLinha(f){
+  const tr = document.getElementById("lin-"+f.c), d = dec(f.c);
+  tr.dataset.estado = d; tr.classList.toggle("contra", !!d && d !== f.s);
+  tr.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === d));
+}
+function contas(lista){
+  const m = lista.filter(f => dec(f.c)==="manter").length, x = lista.filter(f => dec(f.c)==="apagar").length;
+  return {m, x, s: lista.length - m - x};
+}
+
+// ---------- 3. dados de negócio ----------
+const DADOS_NEG = [
+ ["scripts legados/src/entrada/tickers_liquidos.xlsx","Os 100 papéis líquidos (coluna ticker).","planilha","lida pelo rank_protecao.py; copiada à mão para a publicação como lista_tickers_liquidos.xlsx","Mora na pasta que a regra manda nunca editar, mas é entrada viva. Candidata a sair do legado para uma pasta de dados."],
+ ["src/robusta_ml/config.py","Os 18 papéis travados da v4 (SETORES_V4), as 9 janelas fixadas antes do teste de 12/10/2026, as 5 divisões de calendário, e listas de papéis das linhas antigas (TICKERS, EXTREMOS_TICKERS, EXTREMOS_GRUPOS).","constantes no código","lido por 11 módulos","Mistura decisões vivas com constantes das linhas encerradas. Apagar a linha dos mínimos quadrados deixa órfãs as constantes MLP_, BIN_ e SWEEP_."],
+ ["minhas_notas/all_ticker_financial_indicators.xlsx","Indicadores financeiros de 22 papéis.","planilha","nenhum código lê; citada no PLAN.md","Dado de fora da análise técnica. Fica como nota sua."],
+ ["planning/PLAN.md","Os números de cada resultado: excessos, valores-p, número de episódios.","texto","lido por você e por mim","É o único lugar onde esses números sobrevivem, porque as planilhas de resultado não vão para o git."],
+ ["fora do repositório","As planilhas de src/output/ (o git ignora) e os estudo/*.csv do repositório irmão, gravados por faixa_extrema.py e setores_v4.py.","planilhas e csv","a publicação lê os csv","Não aparecem no mapa porque não estão neste repositório."],
+ ["tests/ e a galeria","Preços sintéticos nos testes; a empresa fictícia Acme na galeria.","—","—","Sem dado real."]
+];
+function montaDados(){
+  document.getElementById("t-dados").innerHTML = `<thead><tr><th>onde</th><th>o que guarda</th><th>forma</th><th>quem usa</th><th>observação</th><th>sua decisão</th></tr></thead><tbody>` +
+    DADOS_NEG.map((r,i) => `<tr><td class="arq">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class="imp">${esc(r[3])}</td><td>${esc(r[4])}</td><td class="mono" id="dn-${i}"></td></tr>`).join("") + `</tbody>`;
+}
+function pintaDados(){
+  DADOS_NEG.forEach((r,i) => { const c = document.getElementById("dn-"+i);
+    if (!ARQ[r[0]]) { c.textContent = "—"; return; }
+    const d = dec(r[0]); c.innerHTML = d ? `<span class="sug ${d}">${d}</span>` : "sem decisão"; });
+}
+
+// ---------- 4. bibliotecas ----------
+function usuarios(lib){ return Object.values(ARQ).filter(f => f.l.includes(lib)); }
+function montaLibs(){
+  document.getElementById("t-libs").innerHTML = `<thead><tr><th>biblioteca</th><th>versão</th><th>para que serve</th><th>importada por</th><th>com as suas decisões</th></tr></thead><tbody>` +
+    LIBS.map(l => { const u = usuarios(l[0]);
+      return `<tr><td class="mono"><b>${l[0]}</b></td><td class="n" style="text-align:left">${l[1]}</td><td>${esc(l[2])}</td>
+      <td><details class="dentro"><summary>${u.length} arquivo${u.length===1?"":"s"}</summary><ul>${u.map(f => `<li>${esc(f.c)}</li>`).join("") || "<li>nenhum</li>"}</ul></details></td>
+      <td id="lib-${l[0]}"></td></tr>`; }).join("") + `</tbody>`;
+}
+function semUso(){ return LIBS.filter(l => { const u = usuarios(l[0]); return u.length && u.every(f => dec(f.c)==="apagar"); }).map(l => l[0]); }
+function pintaLibs(){
+  LIBS.forEach(l => { const u = usuarios(l[0]), ficam = u.filter(f => dec(f.c)!=="apagar").length, c = document.getElementById("lib-"+l[0]);
+    if (!u.length) c.innerHTML = '<span class="sug alerta">já sem uso</span>';
+    else if (!ficam) c.innerHTML = '<span class="sug apagar">fica sem uso</span> <span class="mono">pode sair do requirements</span>';
+    else c.innerHTML = `<span class="sug manter">em uso</span> <span class="mono">${ficam} de ${u.length} ficam</span>`; });
+}
+
+// ---------- resposta ----------
+function resposta(){
+  const L = ["Revisão de conteúdo · rebuild_robusta_backtests · rodada 1 (esboço de 28/11/2026)",
+             "Apagar = tirar do repositório; o histórico do git guarda.", ""];
+  let algum = false;
+  TEMAS.forEach((t,i) => {
+    const c = contas(t.f), com = (estado.g[t.id]||"").trim(), notas = t.f.filter(f => (estado.n[f.c]||"").trim());
+    if (!c.m && !c.x && !com && !notas.length) return;
+    algum = true;
+    L.push(`${i+1}. ${t.t} — ${c.m} manter, ${c.x} apagar, ${c.s} sem decisão`);
+    const ap = t.f.filter(f => dec(f.c)==="apagar");
+    if (ap.length) L.push(`   apagar: ${ap.map(f => f.c).join(", ")}`);
+    const contra = t.f.filter(f => dec(f.c) && dec(f.c) !== f.s);
+    if (contra.length) L.push(`   contra a sugestão: ${contra.map(f => `${f.c} (sugeri ${f.s}, decidi ${dec(f.c)})`).join("; ")}`);
+    notas.forEach(f => L.push(`   nota em ${f.c}${dec(f.c) ? "" : " (sem decisão)"}: ${estado.n[f.c].trim()}`));
+    if (com) L.push(`   comentário do tema: ${com}`);
+    L.push("");
+  });
+  if (!algum) L.push("(nada marcado ainda)", "");
+  const k = conflitos();
+  if (k.duras.length) { L.push(`QUEBRAS DE CÓDIGO (${k.duras.length}):`); k.duras.forEach(a => L.push(`   ${a[0]} ${TIPOS.find(x=>x[0]===a[2])[1]} ${a[1]}, marcado para apagar`)); L.push(""); }
+  if (k.moles.length) L.push(`Referências no texto que ficam apontando para apagados: ${k.moles.length}, em ${Object.keys(k.porDoc).map(nome).join(", ")}`);
+  const su = semUso(); if (su.length) L.push(`Bibliotecas que ficam sem uso: ${su.join(", ")}`);
+  if (k.moles.length || su.length) L.push("");
+  L.push(`(${contas(Object.values(ARQ)).s} de ${TOTAL} arquivos sem decisão)`);
+  return L.join("\n");
+}
+function atualiza(){
+  TEMAS.forEach(t => { const c = contas(t.f);
+    document.getElementById("prog-"+t.id).innerHTML = `${t.f.length} arquivo${t.f.length>1?"s":""} · <span class="m">${c.m} manter</span> · <span class="x">${c.x} apagar</span> · ${c.s} sem decisão`; });
+  const c = contas(Object.values(ARQ)), q = conflitos().duras.length;
+  document.getElementById("placar").innerHTML = `<span><strong>${TOTAL}</strong> arquivos</span><span><strong>${ARESTAS.length}</strong> ligações</span><span class="m"><strong>${c.m}</strong> manter</span><span class="x"><strong>${c.x}</strong> apagar</span><span><strong>${c.s}</strong> sem decisão</span><span class="q"><strong>${q}</strong> quebra${q===1?"":"s"}</span>`;
+  pintaMapa(); pintaConflitos(); pintaDados(); pintaLibs(); pintaResumo();
+  if (fixo) ficha(fixo);
+  document.getElementById("saida").textContent = resposta();
+}
+
+// ---------- eventos ----------
+function irPara(c){
+  const f = ARQ[c], d = document.getElementById("tema-"+f.tema.id);
+  d.open = true; estado.abertos[f.tema.id] = true; salva();
+  const tr = document.getElementById("lin-"+c); tr.classList.add("realce"); tr.scrollIntoView({block:"center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+  setTimeout(() => tr.classList.remove("realce"), 2200);
+}
+document.addEventListener("click", e => {
+  const no = e.target.closest(".no");
+  if (no) { const c = no.dataset.c; fixo = fixo === c ? null : c; foca(fixo); ficha(fixo); return; }
+  const col = e.target.closest(".col");
+  if (col) { const c = "tema:" + col.dataset.tema; fixo = fixo === c ? null : c; foca(fixo); ficha(fixo); return; }
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.irTema) return irParaTema(b.dataset.irTema);
+  if (b.id === "copiar") return copia();
+  if (b.dataset.ir) return irPara(b.dataset.ir);
+  if (b.dataset.v && b.dataset.c) { const c = b.dataset.c; estado.d[c] = dec(c) === b.dataset.v ? "" : b.dataset.v; pintaLinha(ARQ[c]); }
+  else if (b.dataset.acao) { const t = TEMAS.find(x => x.id === b.dataset.tema);
+    t.f.forEach(f => { estado.d[f.c] = b.dataset.acao==="sugestao" ? f.s : b.dataset.acao==="limpar" ? "" : b.dataset.acao; pintaLinha(f); }); }
+  else return;
+  salva(); atualiza();
+});
+document.addEventListener("keydown", e => { const no = e.target.closest && e.target.closest(".no"); if (no && (e.key==="Enter"||e.key===" ")) { e.preventDefault(); no.dispatchEvent(new MouseEvent("click",{bubbles:true})); } });
+document.getElementById("mapa").addEventListener("mouseover", e => { const no = e.target.closest(".no"); if (no && !fixo) foca(no.dataset.c); });
+document.getElementById("mapa").addEventListener("mouseleave", () => { if (!fixo) foca(null); });
+document.addEventListener("input", e => {
+  const el = e.target;
+  if (el.tagName === "INPUT" && el.dataset.c) estado.n[el.dataset.c] = el.value;
+  else if (el.tagName === "TEXTAREA" && el.dataset.tema) estado.g[el.dataset.tema] = el.value;
+  else return;
+  salva(); document.getElementById("saida").textContent = resposta();
+});
+document.addEventListener("change", e => { if (e.target.dataset && e.target.dataset.tipo) { estado.tipos[e.target.dataset.tipo] = e.target.checked; salva(); pintaMapa(); } });
+document.addEventListener("toggle", e => { if (e.target.classList && e.target.classList.contains("tema")) { estado.abertos[e.target.id.replace("tema-","")] = e.target.open; salva(); } }, true);
+function copia(){
+  const txt = resposta(), aviso = document.getElementById("estado-copia");
+  const seleciona = () => { const r = document.createRange(); r.selectNodeContents(document.getElementById("saida")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); aviso.textContent = "selecionado; use Ctrl+C"; };
+  try { navigator.clipboard.writeText(txt).then(() => { aviso.textContent = "copiado"; }, seleciona); } catch(err) { seleciona(); }
+}
+montaResumo(); montaMapa(); montaTemas(); montaDados(); montaLibs();
+TEMAS.forEach(t => t.f.forEach(pintaLinha));
+atualiza();
+</script>
+
+</body>
+</html>
