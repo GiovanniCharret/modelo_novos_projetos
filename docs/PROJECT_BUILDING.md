@@ -63,11 +63,13 @@ conclusões novas na mesma resposta."
  
 ### Python env
 1 - powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-2 - .venv\Scripts\activate
-3 - uv venv
+2 - uv venv
+3 - uv init
+4 - .venv\Scripts\activate
+
 
 ### Requirements
-4 - uv pip install ....
+4 - uv add ....
 5 - uv pip freeze > requirements.txt
 
 ## Ritmo de desenvolvimento
